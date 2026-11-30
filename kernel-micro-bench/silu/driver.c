@@ -40,7 +40,7 @@ static __inline__ unsigned long long rdtsc_stop(void) {
   return ( (unsigned long long)lo)|( ((unsigned long long)hi)<<32 );
 }
 
-void kernel_i5_ic(int n, float* restrict in, float* restrict out);
+void silu(int n, float* restrict in, float* restrict out);
 
 void naive
 (
@@ -67,7 +67,7 @@ int main(void){
          MAX_FREQ, BASE_FREQ);
   printf("peak       : %.0f FLOPs/cycle (2 FMA units x 8 lanes x 2)\n", PEAK_FLOPS_PER_CYCLE);
   printf("SiLU limit : %.0f FLOPs/cycle (one vdivps per 8 elements)\n\n", SILU_PEAK);
-  printf("kernel_i5_ic: 5 chains x 3 registers + 1 constant\n");
+  printf("silu: 5 chains x 3 registers + 1 constant\n");
   printf("%-8s %10s %8s %8s\n", "n", "FLOP/cyc", "%limit", "correct");
   for (int n = 8; n <= (1 << 13); n *= 2){
 
@@ -88,12 +88,12 @@ int main(void){
     const int calls = n >= BATCH_ELEMS ? 1 : BATCH_ELEMS / n;     //kernel calls per timed run
     //warm up (caches, page faults), then keep the fastest of RUNS
     for (int i = 0; i != n; ++i) out[i] = 0.0f;
-    kernel_i5_ic(n, in, out);
+    silu(n, in, out);
     best = ~0ULL;
     for (int r = 0; r != RUNS; ++r){
       t0 = rdtsc_start();
       for (int c = 0; c != calls; ++c)
-        kernel_i5_ic(n, in, out);
+        silu(n, in, out);
       t1 = rdtsc_stop();
       if (t1 - t0 < best) best = t1 - t0;
     }

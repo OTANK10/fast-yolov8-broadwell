@@ -26,7 +26,7 @@
                  c##i##1 = _mm256_fmadd_ps(a_i, b1, c##i##1);
 #define STORE(i) _mm256_store_ps(&c[i * 16 + 0], c##i##0); _mm256_store_ps(&c[i * 16 + 8], c##i##1);
 
-void kernel_5x16(int k, const float* restrict a, const float* restrict b, float* restrict c)
+void conv1x1_5x16(int k, const float* restrict a, const float* restrict b, float* restrict c)
 {
   enum { MR = 5 };
   ROWS5(DECL)
@@ -39,7 +39,7 @@ void kernel_5x16(int k, const float* restrict a, const float* restrict b, float*
   ROWS5(STORE)
 }
 
-void kernel_6x16(int k, const float* restrict a, const float* restrict b, float* restrict c)
+void conv1x1_6x16(int k, const float* restrict a, const float* restrict b, float* restrict c)
 {
   enum { MR = 6 };
   ROWS6(DECL)

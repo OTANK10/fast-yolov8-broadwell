@@ -20,8 +20,8 @@ static __inline__ unsigned long long rdtsc_stop(void) {
   return ((unsigned long long)lo) | (((unsigned long long)hi) << 32);
 }
 
-void kernel_5x16(int k, const float* restrict a, const float* restrict b, float* restrict c);
-void kernel_6x16(int k, const float* restrict a, const float* restrict b, float* restrict c);
+void conv1x1_5x16(int k, const float* restrict a, const float* restrict b, float* restrict c);
+void conv1x1_6x16(int k, const float* restrict a, const float* restrict b, float* restrict c);
 typedef void (*kfn)(int, const float* restrict, const float* restrict, float* restrict);
 
 //A column-major (m per k step), B row-major (16 per k step), C row-major; reference in double
@@ -67,7 +67,7 @@ static void run(const char* name, kfn f, int m)
 int main(void)
 {
   printf("cycles = TSC ticks x %.1f / %.1f (assumes max turbo); peak %.0f FLOPs/cycle\n\n", MAX_FREQ, BASE_FREQ, PEAK);
-  run("5 x 16 (10 accumulators)", kernel_5x16, 5);
-  run("6 x 16 (12 accumulators)", kernel_6x16, 6);
+  run("5 x 16 (10 accumulators)", conv1x1_5x16, 5);
+  run("6 x 16 (12 accumulators)", conv1x1_6x16, 6);
   return 0;
 }

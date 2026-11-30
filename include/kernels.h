@@ -72,5 +72,21 @@ void conv1x1_v1(const conv_desc_t *d, const float *in, const float *w,
 // Pooling core only: concatenate X, P(X), P(P(X)), P(P(P(X))) along C,
 // where P is 5x5 stride-1 maxpool with padding 2. Plain NCHW, batch 1.
 std::vector<float> sppf_pool_reference(const std::vector<float> &input, int channels, int h, int w);
+// Same result on NCHW8c, batch N, C a multiple of 8. in: [N][C/8][H+2*in_halo][W+2*in_halo][8];
+// out: [N][4C/8][H+2*out_halo][W+2*out_halo][8], channel slices X, P1, P2, P3 (the Concat
+// model.9.cv2 reads). Writes only the interior; the out halo stays as it was (zero).
+typedef void (*pool_fn_t)(int N, int C, int H, int W, const float *in, int in_halo, float *out, int out_halo);
+void sppf_pool_v1(int N, int C, int H, int W, const float *in, int in_halo, float *out, int out_halo); // AVX2, separable, 8 vmaxps/output
+void sppf_pool_v2(int N, int C, int H, int W, const float *in, int in_halo, float *out, int out_halo); // v1 + shared pair maxes, 6 vmaxps/output
+void sppf_pool_v3(int N, int C, int H, int W, const float *in, int in_halo, float *out, int out_halo); // v2 rows + straight-line edges, columns pass row by row
+void sppf_pool_v4(int N, int C, int H, int W, const float *in, int in_halo, float *out, int out_halo); // v3 with a 5-row ring instead of the tmp plane (fits L1)
+void sppf_pool_v5(int N, int C, int H, int W, const float *in, int in_halo, float *out, int out_halo); // v4 with rotated row pointers (no r % 5 on port 1)
+// Isolated pool microkernels: one 5x5 pool of one 8-channel plane. s, d point at pixel (0, 0) of the
+// interior, sr/dr are row strides in floats; t is scratch: H*W*8 floats, or 5*W*8 if scratch_rows = 5.
+typedef void (*pool_ukr_fn_t)(const float *s, size_t sr, float *d, size_t dr, float *t, int H, int W);
+typedef struct { const char *name; int rows_mode, cols_mode, scratch_rows; const char *note; pool_ukr_fn_t fn; } pool_ukr_entry_t;
+extern const pool_ukr_entry_t POOL_UKRS[];
+extern const int POOL_NUKRS;
+long sppf_vmax_per_line(int n, int pair); // vmaxps per 1-D pass of length n: 0 direct, 1 v2 pairs, 2 v3 rows (for bench_pool)
 
 } // namespace fastyolo

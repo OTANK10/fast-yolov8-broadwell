@@ -1,0 +1,44 @@
+cycles = TSC ticks x 3.4 / 2.4 (assumes max turbo; conservative)
+port limit (estimate): 1.07 el/cycle = 17.1 FLOPs/cycle;  machine peak 32 FLOPs/cycle
+
+#   variant                                       correct    el/cyc  FLOP/cyc  FLOP/cyc  % port
+                                                             A=8400    A=8400     A=480  A=8400
+0   BASE 1 wide (your softmax_w1)                     yes     0.473      7.58      6.85     44%
+1   BASE 3 wide (your softmax_w3)                     yes     0.574      9.18      8.32     54%
+2   W1 R: 1 bin, 1 max, run sum (ref softmax_w1)      yes     0.428      6.84      6.85     40%
+3   W1 R: 1 bin, 4 max, run sum                       yes     0.437      7.00      7.06     41%
+4   W1 R(int mem): 2 bins, 4 max, run sum             yes     0.466      7.45      6.99     44%
+5   W1 M: 4 bins, 4 max, run sum                      yes     0.453      7.25      7.19     42%
+6   W1 M: 4 bins, 4 max, tree sum                     yes     0.442      7.07      6.99     41%
+7   W1 M0: 5 bins, 4 max, run sum                     yes     0.432      6.91      6.81     41%
+8   W1 M0: 5 bins, 4 max, tree sum                    yes     0.424      6.79      6.89     40%
+9   W2 R(int mem): 1 bin x2 grp, 2x2 max, tree        yes     0.562      8.99      8.37     53%
+10  W2 M: 2 bins x2 grp, 2x2 max, tree sum            yes     0.546      8.74      8.23     51%
+11  W2 M: 2 bins x2 grp, ml mem, 2 run sums           yes     0.519      8.30      7.86     49%
+12  W2 M0: 2 bins x2 grp, 2 run sums                  yes     0.505      8.08      7.51     47%
+13  W2 M0: 5 chains mixed grp, tree sum               yes     0.532      8.51      7.89     50%
+14  W1 M0f: 5 bins, -ml mem fma, run sum              yes     0.430      6.87      6.74     40%
+15  W2 M0f: 5 chains mixed grp, -ml fma, tree         yes     0.546      8.73      8.16     51%
+16  W3 M: 3 grp x1 bin, run sum                       yes     0.564      9.03      8.16     53%
+17  W3 M0: 3 grp x1 bin, run sum (=w3 as built)       yes     0.561      8.98      8.27     53%
+18  W3 M0: 3 grp x1 bin, tree sum (=w3t)              yes     0.565      9.04      8.18     53%
+19  W3 M: 4 chains flat, tree sum                     yes     0.533      8.52      8.17     50%
+20  W3 M: 5 chains flat, tree sum, ml mem             yes     0.522      8.35      7.75     49%
+21  W3 R: 2 chains flat, tree sum, ml mem             yes     0.519      8.30      8.24     49%
+22  W4 M0: 4 grp x1 bin, run sum, ml mem              yes     0.553      8.85      8.25     52%
+23  W4 M: 4 grp x1 bin, tree sum, ml mem              yes     0.571      9.14      8.31     54%
+24  W4 M: 5 chains flat, tree sum, ml mem             yes     0.538      8.61      7.97     50%
+25  W4 M: 2x(2 grp x2 bin), run sum, ml mem           yes     0.476      7.62      7.27     45%
+26  W4 M0: 2x(2 grp x2 bin), run sum                  yes     0.514      8.22      7.71     48%
+27  W6 M: p1 x6, p2/3 2x(3 grp), run sum              yes     0.571      9.13      8.30     54%
+28  W5 M: p1 x5, p2/3 3+2 grp, run sum                yes     0.563      9.00      7.99     53%
+29  W5 M0: p2 x5, m mem, tree sum                     yes     0.586      9.38      8.59     55%
+30  W5 M0: p2 x5, 2^n via out, run sum                yes     0.553      8.84      7.93     52%
+31  W6 M0: p2 x6, 2^n via out, tree sum               yes     0.597      9.56      8.07     56%
+32  W6 M: 2x(3 grp) run, p3+p1(next) fused            yes     0.588      9.41      8.56     55%
+33  W5 M0: p2 x5 tree, p3+p1(next) fused              yes     0.588      9.41      8.64     55%
+34  W6 M0: p2 x6 2^n-out tree, p3+p1 fused            yes     0.607      9.72      8.58     57%
+35  W6 R: p2 2x(3 grp) 2^n-out, tree sum              yes     0.571      9.13      8.23     54%
+36  W6 M: p2 x6, 2^n via out, tree sum                yes     0.606      9.70      8.50     57%
+37  W5 M: p2 x5, 2^n via out, run sum                 yes     0.558      8.92      8.09     52%
+38  W5 M0: p2 x5 2^n-out run, p3+p1 fused             yes     0.553      8.85      7.94     52%

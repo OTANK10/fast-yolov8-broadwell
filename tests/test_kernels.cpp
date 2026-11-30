@@ -88,6 +88,28 @@ int main() {
     CHECK(close(sppf[4], 5.0f));
     for (std::size_t i = 9; i < sppf.size(); ++i) CHECK(close(sppf[i], 9.0f));
 
+    // ---- every isolated stride-1 microkernel vs the scalar one-tile reference ----
+    for (int t = 0; t < S1_NUKRS; t++)
+        for (int C : {16, 64}) {
+            const s1_ukr_entry_t &u = S1_UKRS[t];
+            const int Cb = C / 8; const size_t in_row = 12 * 8, in_plane = 3 * in_row, w_kb = (size_t)Cb * 9 * 64, o_kb = 80;
+            std::vector<float> in(Cb * in_plane + 64), w(4 * w_kb + 64), b(32), o(4 * o_kb + 64), r(4 * o_kb + 64);
+            std::mt19937 g(C + t);
+            std::uniform_real_distribution<float> d(-1.f, 1.f);
+            float *pi = alloc_aligned(in.size()), *pw = alloc_aligned(w.size()), *po = alloc_aligned(o.size());
+            for (size_t i = 0; i < in.size(); i++) pi[i] = d(g);
+            for (size_t i = 0; i < w.size(); i++) pw[i] = 0.1f * d(g);
+            for (auto &x : b) x = d(g);
+            u.fn(Cb, pi, in_plane, in_row, pw, w_kb, b.data(), po, o_kb, 1);
+            s1_ukr_reference(u.KB, u.OW, Cb, pi, in_plane, in_row, pw, w_kb, b.data(), r.data(), o_kb, 1);
+            double e = 0, m = 0;
+            for (int k = 0; k < u.KB; k++)
+                for (int i = 0; i < u.OW * 8; i++) { e = std::fmax(e, std::fabs(po[k * o_kb + i] - r[k * o_kb + i])); m = std::fmax(m, std::fabs(r[k * o_kb + i])); }
+            std::printf("  ukr %-7s C=%-3d max_rel_err=%.1e %s\n", u.name, C, e / m, e / m <= 1e-4 ? "ok" : "FAIL");
+            CHECK(e / m <= 1e-4);
+            free(pi); free(pw); free(po);
+        }
+
     // ---- every kernel vs the reference on yolov8n channel counts (small spatial size) ----
     std::mt19937 rng(645);
     double worst = 0;
@@ -97,6 +119,21 @@ int main() {
         worst = std::fmax(worst, check_kernel("s1_v1", conv3x3_s1_v1, make_desc(1, s.C, s.H, s.H, s.K, 3, 1, 1), rng));
         worst = std::fmax(worst, check_kernel("s1_v2", conv3x3_s1_v2, make_desc(1, s.C, s.H, s.H, s.K, 3, 1, 1), rng));
         worst = std::fmax(worst, check_kernel("s1_v3", conv3x3_s1_v3, make_desc(1, s.C, s.H, s.H, s.K, 3, 1, 1), rng));
+        worst = std::fmax(worst, check_kernel("s1_v6", conv3x3_s1_v6, make_desc(1, s.C, s.H, s.H, s.K, 3, 1, 1), rng));
+        worst = std::fmax(worst, check_kernel("s1_v6b", conv3x3_s1_v6b, make_desc(1, s.C, s.H, s.H, s.K, 3, 1, 1), rng));
+        worst = std::fmax(worst, check_kernel("s1_v7", conv3x3_s1_v7, make_desc(1, s.C, s.H, s.H, s.K, 3, 1, 1), rng));
+        worst = std::fmax(worst, check_kernel("s1_v7b", conv3x3_s1_v7b, make_desc(1, s.C, s.H, s.H, s.K, 3, 1, 1), rng));
+        worst = std::fmax(worst, check_kernel("s1_v7mt", conv3x3_s1_v7mt, make_desc(1, s.C, s.H, s.H, s.K, 3, 1, 1), rng));
+        worst = std::fmax(worst, check_kernel("s1_v8", conv3x3_s1_v8, make_desc(1, s.C, s.H, s.H, s.K, 3, 1, 1), rng));
+        worst = std::fmax(worst, check_kernel("s1_v2a", conv3x3_s1_v2a, make_desc(1, s.C, s.H, s.H, s.K, 3, 1, 1), rng));
+        worst = std::fmax(worst, check_kernel("s1_v8a", conv3x3_s1_v8a, make_desc(1, s.C, s.H, s.H, s.K, 3, 1, 1), rng));
+        worst = std::fmax(worst, check_kernel("s1_v8mt", conv3x3_s1_v8mt, make_desc(1, s.C, s.H, s.H, s.K, 3, 1, 1), rng));
+        worst = std::fmax(worst, check_kernel("s1_v8b", conv3x3_s1_v8b, make_desc(1, s.C, s.H, s.H, s.K, 3, 1, 1), rng));
+        worst = std::fmax(worst, check_kernel("s1_v9", conv3x3_s1_v9, make_desc(1, s.C, s.H, s.H, s.K, 3, 1, 1), rng));
+        worst = std::fmax(worst, check_kernel("s1_v9mt", conv3x3_s1_v9mt, make_desc(1, s.C, s.H, s.H, s.K, 3, 1, 1), rng));
+        worst = std::fmax(worst, check_kernel("s1_v10", conv3x3_s1_v10, make_desc(1, s.C, s.H, s.H, s.K, 3, 1, 1), rng));
+        worst = std::fmax(worst, check_kernel("s1_v10mt", conv3x3_s1_v10mt, make_desc(1, s.C, s.H, s.H, s.K, 3, 1, 1), rng));
+        worst = std::fmax(worst, check_kernel("s1_v2b", conv3x3_s1_v2b, make_desc(1, s.C, s.H, s.H, s.K, 3, 1, 1), rng));
     }
     // v4/v4b/v5 tails: widths that leave 0, 1, 2, 3, 4 and 5 pixels after the 6-wide tiles
     for (int Wd : {6, 7, 8, 9, 10, 11, 20, 40})
@@ -108,6 +145,18 @@ int main() {
     worst = std::fmax(worst, check_kernel("s1_v5", conv3x3_s1_v5, make_desc(1, 256, 10, 10, 80, 3, 1, 1), rng, pack_weights_s1_kb2));
     worst = std::fmax(worst, check_kernel("s1_v5", conv3x3_s1_v5, make_desc(2, 32, 8, 8, 16, 3, 1, 0), rng, pack_weights_s1_kb2));
     worst = std::fmax(worst, check_kernel("s1_v3", conv3x3_s1_v3, make_desc(2, 32, 10, 10, 32, 3, 1, 0), rng));
+    worst = std::fmax(worst, check_kernel("s1_v7", conv3x3_s1_v7, make_desc(2, 32, 10, 10, 32, 3, 1, 0), rng));
+    worst = std::fmax(worst, check_kernel("s1_v7mt", conv3x3_s1_v7mt, make_desc(2, 32, 10, 10, 32, 3, 1, 0), rng));
+    for (int Wd : {5, 6, 10, 11, 16, 20, 40, 80, 160})  // v10 splits: 6s and 5s
+        worst = std::fmax(worst, check_kernel("s1_v10", conv3x3_s1_v10, make_desc(1, 32, 4, Wd, 32, 3, 1, 1), rng));
+    for (int Wd : {6, 7, 8, 10, 15, 20, 25, 40})  // v8 row tails: 0, 1, 2 pixels after the 3-wide tiles; K/8 = 4, 10, 2
+        for (int K : {32, 80, 16})
+        {
+            worst = std::fmax(worst, check_kernel("s1_v8", conv3x3_s1_v8, make_desc(1, 64, 5, Wd, K, 3, 1, 1), rng));
+            worst = std::fmax(worst, check_kernel("s1_v8a", conv3x3_s1_v8a, make_desc(1, 64, 5, Wd, K, 3, 1, 1), rng));
+            worst = std::fmax(worst, check_kernel("s1_v8b", conv3x3_s1_v8b, make_desc(1, 64, 5, Wd, K, 3, 1, 1), rng));
+        }
+    worst = std::fmax(worst, check_kernel("s1_v8mt", conv3x3_s1_v8mt, make_desc(2, 32, 10, 10, 64, 3, 1, 0), rng));
     {   // every sweep tile on one shape where all of them apply (K/8 = 4, width 20)
         conv_fn_t tiles[] = {conv3x3_s1_t1x1, conv3x3_s1_t1x2, conv3x3_s1_t1x4, conv3x3_s1_t1x5, conv3x3_s1_t1x10,
                              conv3x3_s1_t2x1, conv3x3_s1_t2x2, conv3x3_s1_t2x4, conv3x3_s1_t2x5};

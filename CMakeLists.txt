@@ -71,3 +71,21 @@ add_custom_target(asm_s1
             -I${CMAKE_CURRENT_SOURCE_DIR}/include -S -fverbose-asm
             ${CMAKE_CURRENT_SOURCE_DIR}/src/conv3x3_s1.cpp -o ${CMAKE_BINARY_DIR}/conv3x3_s1.s
     COMMENT "Writing build/conv3x3_s1.s")
+
+# End-to-end YOLOv8n on the team's kernels (pipeline/README.md). The C kernels from the
+# team branches are AVX2 intrinsics compiled unchanged, so this needs -DYOLO_ENABLE_BROADWELL=ON.
+if(YOLO_ENABLE_BROADWELL)
+    enable_language(C)
+    add_executable(yolov8n
+        pipeline/yolov8n.cpp
+        pipeline/conv3x3_s2_adapter.cpp
+        omalley-kernel-code/kernel.c          # O'Malley: 3x3 stride 2 (kernel_v3, 2x6)
+        kernel-micro-bench/conv11/kernel.c    # Simon: 1x1 GEMM micro-kernel (conv1x1_6x16)
+        kernel-micro-bench/silu/kernel.c      # Simon: SiLU
+        kernel-micro-bench/softmax/kernel.c)  # Simon: DFL softmax
+    set_source_files_properties(omalley-kernel-code/kernel.c kernel-micro-bench/conv11/kernel.c
+        kernel-micro-bench/silu/kernel.c kernel-micro-bench/softmax/kernel.c
+        PROPERTIES COMPILE_OPTIONS "-std=gnu99;-Wno-pedantic;-Wno-unused-function")
+    target_include_directories(yolov8n PRIVATE pipeline omalley-kernel-code)
+    target_link_libraries(yolov8n PRIVATE yolov8_kernels)
+endif()

@@ -79,7 +79,7 @@ static void load_weights(const char *path) {
         L.w = alloc_aligned(wpack_size(L.K, L.C, L.R, L.S));
         pack_weights(w.data(), L.K, L.C, L.R, L.S, L.w);
         if (L.R == 1) { /* conv1x1_6x16 computes 16 output channels per call */
-            assert(L.K % 16 == 0 && L.C <= 512);
+            if (L.K % 16 || L.C > 512) { fprintf(stderr, "%s: 1x1 needs K %% 16 == 0 and C <= 512\n", h.name); exit(1); }
             /* interleave output blocks 2j and 2j+1: b16[j][c][0..15] */
             const int Cb = L.C / CB;
             L.b16 = alloc_aligned((size_t)L.K * L.C);

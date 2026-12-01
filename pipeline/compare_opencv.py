@@ -53,8 +53,12 @@ def main():
     print("output %s: max abs err %.3g (boxes, px: %.3g; class scores: %.3g)"
           % (ref.shape, err.max(), err[0, :4].max(), err[0, 4:].max()))
     big = np.abs(ref) >= 1e-2
+    rel = (err[big] / np.abs(ref[big])).max()
     print("max rel err %.3g over the %d elements with |ref| >= 1e-2 (box coords and non-tiny scores)"
-          % ((err[big] / np.abs(ref[big])).max(), big.sum()))
+          % (rel, big.sum()))
+    raw_ok = rel <= 1e-3 and err[0, 4:].max() <= 1e-4
+    if not raw_ok:
+        print("raw output MISMATCH: need max rel err <= 1e-3 and class-score abs err <= 1e-4")
 
     d_ref = yolo.postprocess(ref, r, padx, pady, img.shape)
     d_our = yolo.postprocess(ours, r, padx, pady, img.shape)
@@ -67,7 +71,7 @@ def main():
         print("%-14s %.4f / %.4f  %-16.4f [%.1f, %.1f, %.1f, %.1f]%s"
               % (COCO_NAMES[b[0]], a[1], b[1], box_d, *b[2:], "" if same else "   <-- MISMATCH"))
     print("\ndetections: OpenCV %d, ours %d -> %s" % (len(d_ref), len(d_our), "MATCH" if ok else "MISMATCH"))
-    return 0 if ok else 1
+    return 0 if ok and raw_ok else 1
 
 
 if __name__ == "__main__":

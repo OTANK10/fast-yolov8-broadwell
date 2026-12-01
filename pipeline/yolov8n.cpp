@@ -11,6 +11,7 @@
  *   3x3 stride 2  kernel_v3               omalley-kernel-code/kernel.c (O'Malley): 2x6 tile, conv only
  *   1x1           conv1x1_6x16            kernel-micro-bench/conv11/kernel.c (Simon): 6x16 GEMM tile
  *   SiLU          silu                    kernel-micro-bench/silu/kernel.c (Simon): after 1x1 and 3x3 s2
+ *                 (the 3x3 s1 layers get SiLU from Om's fused epilogue, include/epilogue.h)
  *   SPPF pools    sppf_pool_v2            src/sppf.cpp: separable 5x5 max, shared pair maxes
  *   DFL softmax   softmax                 kernel-micro-bench/softmax/kernel.c (Simon)
  * Everything else here is glue: weight loading, the 1x1 packing loop, bias for the stride-2
@@ -18,8 +19,10 @@
  *
  * Activations are NCHW8c with a 1-pixel zero halo everywhere (include/common.h), so C2f's
  * Split is a pointer offset and its Concat is free: every producer writes its own slice.
+ * The four neck Concats (model.11/14/17/20) are plain copies.
  */
 #include <algorithm>
+#include <cassert>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -40,7 +43,10 @@ struct Tensor {
     int C = 0, H = 0, W = 0;
     size_t plane() const { return (size_t)(H + 2) * (W + 2) * CB; }
     size_t size() const { return (size_t)ceil_div(C, CB) * plane(); }
-    Tensor slice(int c0, int c) const { return {p + (size_t)(c0 / CB) * plane(), c, H, W}; } /* channels c0..c0+c */
+    Tensor slice(int c0, int c) const { /* channels c0..c0+c */
+        assert(c0 % CB == 0);
+        return {p + (size_t)(c0 / CB) * plane(), c, H, W};
+    }
 };
 
 /* every activation buffer is allocated (zeroed) on the first forward pass and reused after */
@@ -48,6 +54,7 @@ static Tensor buf(const std::string &name, int C, int H, int W) {
     static std::map<std::string, Tensor> pool;
     Tensor &t = pool[name];
     if (!t.p) t = {alloc_aligned(blk_size(1, C, H, W, 1)), C, H, W};
+    assert(t.C == C && t.H == H && t.W == W);
     return t;
 }
 
@@ -71,7 +78,9 @@ static void load_weights(const char *path) {
         if (fread(w.data(), 4, w.size(), f) != w.size() || fread(L.bias, 4, L.K, f) != (size_t)L.K) exit(1);
         L.w = alloc_aligned(wpack_size(L.K, L.C, L.R, L.S));
         pack_weights(w.data(), L.K, L.C, L.R, L.S, L.w);
-        if (L.R == 1) { /* interleave output blocks 2j and 2j+1: b16[j][c][0..15] */
+        if (L.R == 1) { /* conv1x1_6x16 computes 16 output channels per call */
+            assert(L.K % 16 == 0 && L.C <= 512);
+            /* interleave output blocks 2j and 2j+1: b16[j][c][0..15] */
             const int Cb = L.C / CB;
             L.b16 = alloc_aligned((size_t)L.K * L.C);
             for (int k = 0; k < L.K; k++)
@@ -151,19 +160,24 @@ static void conv1x1(const conv_desc_t &d, const float *in, const Conv &L, float 
     }
 }
 
-/* O'Malley's kernel returns the bare convolution; add the bias and apply SiLU row by row. */
+/* O'Malley's kernel returns the bare convolution (its accumulators start at zero, it takes no
+ * bias); add the bias and apply SiLU row by row while the row is in L1. */
 static void conv3x3_s2(const conv_desc_t &d, const float *in, const Conv &L, float *out) {
     { Timer t(S2); conv3x3_s2_omalley_v3(&d, in, L.w, out); }
     Timer t(S2_BIAS_SILU);
-    alignas(32) static float tmp[640 * CB];
+    static float *tmp = nullptr; /* one output row, sized on the first (warm-up) pass for the widest layer */
+    static int tmp_len = 0;
+    if (d.OW * CB > tmp_len) { free(tmp); tmp_len = d.OW * CB; tmp = alloc_aligned(tmp_len); }
     const int OWp = d.OW + 2;
-    for (int kb = 0; kb < d.K / CB; kb++)
+    for (int kb = 0; kb < d.K / CB; kb++) {
+        const __m256 b = _mm256_load_ps(L.bias + kb * CB);
         for (int y = 0; y < d.OH; y++) {
             float *row = out + (((size_t)kb * (d.OH + 2) + y + 1) * OWp + 1) * CB;
-            for (int i = 0; i < d.OW * CB; i++) tmp[i] = row[i] + L.bias[kb * CB + i % CB];
+            for (int i = 0; i < d.OW * CB; i += CB) _mm256_store_ps(tmp + i, _mm256_add_ps(_mm256_load_ps(row + i), b));
             if (d.fuse_silu) silu(d.OW * CB, tmp, row);
             else std::memcpy(row, tmp, d.OW * CB * sizeof(float));
         }
+    }
 }
 
 /* --------------------------------------------------------- the layers ---- */
@@ -251,6 +265,7 @@ static void detect(const std::string &name, const Tensor P[3], float *out) {
         to_rows(conv(cv2 + ".2", conv(cv2 + ".1", conv(cv2 + ".0", P[i]))), box, A, a0);
         to_rows(conv(cv3 + ".2", conv(cv3 + ".1", conv(cv3 + ".0", P[i]))), out + 4 * A, A, a0);
     }
+    assert(A % 8 == 0); /* softmax() works on 8 anchors per vector */
     { Timer t(DFL_SOFTMAX); softmax(4, A, box, prob); } /* [4 sides][16 bins][A] */
     for (int i = 0, a = 0; i < 3; i++) {
         const float stride = 8 << i;
@@ -351,6 +366,8 @@ int main(int argc, char **argv) {
     if (reps <= 0) return 0;
 
     const double ghz = tsc_ghz(), cyc_per_tick = 3.4 / 2.4;
+    if (ghz < 2.35 || ghz > 2.45)
+        fprintf(stderr, "warning: TSC runs at %.2f GHz, not ece028's 2.40; cycles and FLOPs/cycle are not comparable\n", ghz);
     const size_t G = g_prof.group.size();
     std::vector<std::vector<double>> per_group(G), per_kind(NKIND);
     std::vector<double> total;

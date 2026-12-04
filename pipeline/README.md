@@ -1,5 +1,21 @@
 # YOLOv8n end to end on our kernels
 
+## Final version (branch `om/final`)
+
+By default every convolution now runs on **one** microkernel, `conv_2x6` (`src/conv2x6.cpp`): a 2x6 tile (12 accumulators, 2 weight registers, 1 broadcast = 15 of 16 YMM) with the inner step in inline asm (no register copies, no spills), bias as the accumulators' start value and SiLU applied before the store. 3x3 stride 1, 3x3 stride 2 and 1x1 differ only in the pixel stride and the number of taps, so they share it; rows are split exactly into 2x6 and 2x5 tiles. There is no separate bias or SiLU pass and no 1x1 packing/scatter. `--kernels team` still runs the mid-project kernels below for comparison.
+
+```sh
+./build/yolov8n W I O 20                    # conv_2x6, 1 thread
+./build/yolov8n W I O 20 --kernels team     # mid-project kernels, 1 thread
+./build/yolov8n W I O 20 --threads 20       # strong scaling: one image, every layer split over 20 threads
+./build/yolov8n W I O 20 --images 20        # weak scaling: 20 images on 20 threads, one image each
+bash scripts/final_sweep.sh && python scripts/plot_final.py   # everything for the final report -> results/final/
+```
+
+Threads split each layer over (output-channel pair, output row): no thread needs another's partial sums, so the only synchronization is the barrier at the end of each parallel region. `bench_omp` measures that cost (fork/join, barrier) and, for contrast, what reducing partial sums would cost (linear, MST, bucket) if a layer were split over input channels.
+
+## Mid-project pipeline (`--kernels team`)
+
 `build/yolov8n` runs the whole YOLOv8n graph (batch 1, 640x640, FP32, 1 thread) using only the team's kernels, and returns the same `[1, 84, 8400]` tensor as OpenCV DNN's `forward()`. NMS is done by `baseline/infer.py`'s postprocess, for both OpenCV and us.
 
 | Layers | Kernel (unchanged) | How the pipeline calls it |

@@ -37,10 +37,17 @@ add_library(yolov8_kernels
     src/conv3x3_s2.cpp
     src/conv1x1.cpp
     src/sppf.cpp
+    src/conv2x6.cpp
 )
 target_include_directories(yolov8_kernels PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 if(OpenMP_CXX_FOUND)
     target_link_libraries(yolov8_kernels PUBLIC OpenMP::OpenMP_CXX)
+endif()
+
+if(OpenMP_CXX_FOUND)
+    # OpenMP fork/join, barrier and reduction (linear, MST, bucket) costs for the scaling study
+    add_executable(bench_omp benchmarks/bench_omp.cpp)
+    target_link_libraries(bench_omp PRIVATE yolov8_kernels)
 endif()
 
 add_executable(test_kernels tests/test_kernels.cpp)

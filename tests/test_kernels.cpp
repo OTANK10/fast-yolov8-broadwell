@@ -157,6 +157,19 @@ int main() {
             worst = std::fmax(worst, check_kernel("s1_v8b", conv3x3_s1_v8b, make_desc(1, 64, 5, Wd, K, 3, 1, 1), rng));
         }
     worst = std::fmax(worst, check_kernel("s1_v8mt", conv3x3_s1_v8mt, make_desc(2, 32, 10, 10, 64, 3, 1, 0), rng));
+    {   // conv_2x6: the one microkernel for all three conv kinds. Shapes cover the stem (C = 3),
+        // odd K/8, rows shorter than 6 and with every remainder of 6, batch 2, SiLU on and off.
+        struct { int N, C, H, W, K, R, st, silu; } cs[] = {
+            {1, 16, 20, 20, 16, 3, 1, 1}, {1, 64, 10, 10, 64, 3, 1, 1}, {1, 128, 8, 8, 128, 3, 1, 1}, {1, 64, 10, 10, 80, 3, 1, 0},
+            {1, 3, 16, 16, 16, 3, 2, 1}, {1, 16, 20, 20, 32, 3, 2, 1}, {1, 128, 10, 10, 256, 3, 2, 1}, {1, 64, 13, 13, 64, 3, 2, 1},
+            {1, 32, 20, 20, 32, 1, 1, 1}, {1, 512, 5, 7, 256, 1, 1, 1}, {1, 64, 8, 8, 64, 1, 1, 0}, {1, 256, 4, 4, 80, 1, 1, 0},
+            {1, 32, 4, 3, 24, 3, 1, 1}, {1, 32, 4, 5, 24, 1, 1, 1}, {2, 32, 9, 9, 48, 3, 1, 1}, {2, 32, 9, 9, 48, 3, 2, 1},
+            {2, 32, 9, 9, 48, 1, 1, 1}};
+        for (auto c : cs)
+            worst = std::fmax(worst, check_kernel("c2x6", conv_2x6, make_desc(c.N, c.C, c.H, c.W, c.K, c.R, c.st, c.silu), rng));
+        for (int Wd : {6, 7, 8, 9, 10, 11, 12, 13, 20, 40})
+            worst = std::fmax(worst, check_kernel("c2x6", conv_2x6, make_desc(1, 16, 3, Wd, 32, 3, 1, 1), rng));
+    }
     {   // every sweep tile on one shape where all of them apply (K/8 = 4, width 20)
         conv_fn_t tiles[] = {conv3x3_s1_t1x1, conv3x3_s1_t1x2, conv3x3_s1_t1x4, conv3x3_s1_t1x5, conv3x3_s1_t1x10,
                              conv3x3_s1_t2x1, conv3x3_s1_t2x2, conv3x3_s1_t2x4, conv3x3_s1_t2x5};

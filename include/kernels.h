@@ -43,6 +43,9 @@ FASTYOLO_CONV_DECL(conv3x3_s1_v9mt) // v9 + OpenMP
 FASTYOLO_CONV_DECL(conv3x3_s1_v10)  // 2x6 + 2x5 asm microkernels called noinline (as in bench_ukr), 1 core
 FASTYOLO_CONV_DECL(conv3x3_s1_v10mt) // v10 + OpenMP
 FASTYOLO_CONV_DECL(conv3x3_s1_v2b)  // 2x5 asm microkernel called noinline (control for v2a)
+// ---- final (Om, src/conv2x6.cpp): ONE 2x6 inline-asm microkernel for every conv ----
+// 3x3 stride 1, 3x3 stride 2 and 1x1; bias as start value, SiLU fused; OpenMP over (n, K/16, rows).
+FASTYOLO_CONV_DECL(conv_2x6)
 // Weight packer for v5: [Kb/2][Cb][3][3][8 ic][2][8 oc]. Same size as pack_weights.
 void pack_weights_s1_kb2(const float *oihw, int K, int C, int R, int S, float *dst);
 typedef void (*pack_fn_t)(const float *oihw, int K, int C, int R, int S, float *dst);

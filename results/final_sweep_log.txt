@@ -1,0 +1,45 @@
+== 1. build + tests
+
+Total Test time (real) =   2.17 sec
+== 2. correctness vs OpenCV (conv_2x6 everywhere)
+wrote /scratch/otank/645/fast-yolov8-broadwell/data/pipeline/output.bin (1x84x8400), 63 convs, kernels: conv_2x6 (one 2x6 asm microkernel, bias + SiLU fused)
+output (1, 84, 8400): max abs err 0.00247 (boxes, px: 0.00247; class scores: 3.83e-06)
+max rel err 3.17e-05 over the 33732 elements with |ref| >= 1e-2 (box coords and non-tiny scores)
+
+class          score cv / ours  max box diff px  box (ours)
+person         0.8902 / 0.8902  0.0001           [477.3, 225.5, 560.0, 521.3]
+person         0.8833 / 0.8833  0.0000           [211.4, 241.4, 283.7, 507.4]
+person         0.8784 / 0.8784  0.0000           [110.0, 235.4, 224.8, 536.5]
+bus            0.8434 / 0.8434  0.0001           [98.7, 136.7, 554.9, 459.7]
+person         0.4363 / 0.4363  0.0000           [80.3, 325.8, 114.2, 514.5]
+
+detections: OpenCV 5, ours 5 -> MATCH
+== 3. one core: team kernels vs conv_2x6, and OpenCV
+total: median 129.22 ms, min 126.77 ms, mean 130.57 ms per image
+total: median 123.01 ms, min 121.07 ms, mean 123.66 ms per image
+== 4. strong scaling (1 image)
+  T=1  ours 121.5678 ms   OpenCV 151.5 ms
+  T=2  ours 71.0992 ms   OpenCV 82.6 ms
+  T=4  ours 39.2216 ms   OpenCV 56.2 ms
+  T=6  ours 29.2450 ms   OpenCV 42.2 ms
+  T=8  ours 24.2205 ms   OpenCV 37.3 ms
+  T=10  ours 21.2035 ms   OpenCV 32.5 ms
+  T=12  ours 19.7329 ms   OpenCV 29.3 ms
+  T=16  ours 16.1772 ms   OpenCV 28.0 ms
+  T=20  ours 14.7445 ms   OpenCV 28.1 ms
+== 5. weak scaling (P images on P threads)
+  P=1  weak,2x6,1,120.7485,120.7485
+  P=2  weak,2x6,2,125.9903,62.9951
+  P=4  weak,2x6,4,128.1033,32.0258
+  P=6  weak,2x6,6,138.5327,23.0888
+  P=8  weak,2x6,8,142.7863,17.8483
+  P=10  weak,2x6,10,151.9820,15.1982
+  P=12  weak,2x6,12,155.2759,12.9397
+  P=16  weak,2x6,16,169.8171,10.6136
+  P=20  weak,2x6,20,177.5613,8.8781
+== 6. per layer, kernel only (conv_2x6), every kind and thread count
+  3x3s1 done
+  3x3s2 done
+  1x1 done
+== 7. OpenMP costs
+done -> results/final ; now: python scripts/plot_final.py

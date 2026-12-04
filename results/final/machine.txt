@@ -1,0 +1,11 @@
+CPU             Intel(R) Xeon(R) CPU E5-2640 v4 @ 2.40GHz
+sockets x cores 2 x 10  (threads per core: 2, NUMA nodes: 2)
+base clock      2.40 GHz (TSC rate; turbo can be higher)
+AVX2 / FMA      yes / yes
+AVX-512F        no
+L1d cache: 32K
+L2 cache: 256K
+L3 cache: 25600K
+
+AVX2 FP32 peak per core = FMA units x 8 lanes x 2 = 32 FLOPs/cycle if the core has 2 FMA units
+  (every Intel core from Haswell on has 2 for 256-bit FMA; check this model on ark.intel.com / uops.info).

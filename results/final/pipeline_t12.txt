@@ -1,0 +1,40 @@
+wrote data/pipeline/output.bin (1x84x8400), 63 convs, kernels: conv_2x6 (one 2x6 asm microkernel, bias + SiLU fused)
+
+YOLOv8n pipeline, 12 thread(s), median of 20 runs. TSC 2.40 GHz; cycles = TSC ticks x 3.4/2.4
+FLOPs/cycle below is per run (all threads together); divide by the thread count for per core
+group             ms    Mcycles    GFLOP  FLOPs/cycle
+input          0.495       1.68    0.000          0.0
+model.0        0.437       1.49    0.088         59.6
+model.1        0.382       1.30    0.236        181.9
+model.2        0.852       2.89    0.367        126.8
+model.3        0.412       1.40    0.236        168.7
+model.4        1.344       4.56    0.629        137.8
+model.5        0.403       1.37    0.236        172.2
+model.6        1.286       4.37    0.629        144.0
+model.7        0.408       1.39    0.236        170.2
+model.8        0.868       2.95    0.367        124.4
+model.9        0.755       2.56    0.131         51.1
+model.10       0.076       0.26    0.000          0.0
+model.11       0.150       0.51    0.000          0.0
+model.12       1.304       4.43    0.472        106.6
+model.13       0.135       0.46    0.000          0.0
+model.14       0.248       0.84    0.000          0.0
+model.15       1.132       3.84    0.472        122.7
+model.16       0.239       0.81    0.118        145.5
+model.17       0.073       0.25    0.000          0.0
+model.18       0.740       2.51    0.393        156.4
+model.19       0.228       0.78    0.118        152.1
+model.20       0.042       0.14    0.000          0.0
+model.21       0.934       3.17    0.393        124.0
+model.22       6.708      22.78    3.621        159.0
+total         19.733      67.01    8.743        130.5
+total: median 19.73 ms, min 19.49 ms, mean 19.78 ms per image
+
+by kernel (median ms, % of total):
+  3x3 s1   conv_2x6, bias + SiLU fused                  8.224   41.7%
+  3x3 s2   conv_2x6, bias + SiLU fused                  2.505   12.7%
+  1x1      conv_2x6, bias + SiLU fused                  5.858   29.7%
+  SPPF     sppf_pool_v2 (3 pools + concat)              0.206    1.0%
+  DFL      softmax() (Simon)                            0.515    2.6%
+  glue (layout, upsample, concat, add, decode)          2.425   12.3%
+csv,strong,2x6,12,19.7329,8.2242,2.5048,5.8580,0.2059,0.5155,2.4245,130.4634

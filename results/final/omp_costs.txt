@@ -1,0 +1,128 @@
+OpenMP synchronization and reduction costs, TSC 2.40 GHz, cycles = TSC x 3.4/2.4
+  fork_join      p= 1  n=       0        0.34 us          1161 cycles
+  barrier        p= 1  n=       0        0.24 us           810 cycles
+  reduce_linear  p= 1  n=    1024        0.41 us          1400 cycles
+  reduce_mst     p= 1  n=    1024        0.36 us          1216 cycles
+  reduce_bucket  p= 1  n=    1024        0.43 us          1451 cycles
+  reduce_linear  p= 1  n=   16384        2.82 us          9568 cycles
+  reduce_mst     p= 1  n=   16384        0.34 us          1140 cycles
+  reduce_bucket  p= 1  n=   16384        2.83 us          9611 cycles
+  reduce_linear  p= 1  n=  131072       30.20 us        102578 cycles
+  reduce_mst     p= 1  n=  131072        0.34 us          1142 cycles
+  reduce_bucket  p= 1  n=  131072       30.20 us        102547 cycles
+  reduce_linear  p= 1  n= 1048576      238.47 us        809846 cycles
+  reduce_mst     p= 1  n= 1048576        0.34 us          1142 cycles
+  reduce_bucket  p= 1  n= 1048576      238.25 us        809126 cycles
+  fork_join      p= 2  n=       0        1.95 us          6606 cycles
+  barrier        p= 2  n=       0        0.45 us          1515 cycles
+  reduce_linear  p= 2  n=    1024        1.56 us          5302 cycles
+  reduce_mst     p= 2  n=    1024        2.49 us          8460 cycles
+  reduce_bucket  p= 2  n=    1024        2.44 us          8290 cycles
+  reduce_linear  p= 2  n=   16384        6.31 us         21414 cycles
+  reduce_mst     p= 2  n=   16384        4.60 us         15633 cycles
+  reduce_bucket  p= 2  n=   16384        4.51 us         15323 cycles
+  reduce_linear  p= 2  n=  131072       66.60 us        226181 cycles
+  reduce_mst     p= 2  n=  131072       36.95 us        125477 cycles
+  reduce_bucket  p= 2  n=  131072       34.29 us        116436 cycles
+  reduce_linear  p= 2  n= 1048576      517.08 us       1756056 cycles
+  reduce_mst     p= 2  n= 1048576      279.81 us        950259 cycles
+  reduce_bucket  p= 2  n= 1048576      259.89 us        882596 cycles
+  fork_join      p= 4  n=       0        2.28 us          7753 cycles
+  barrier        p= 4  n=       0        0.54 us          1830 cycles
+  reduce_linear  p= 4  n=    1024        2.06 us          6988 cycles
+  reduce_mst     p= 4  n=    1024        3.87 us         13128 cycles
+  reduce_bucket  p= 4  n=    1024        2.85 us          9668 cycles
+  reduce_linear  p= 4  n=   16384       12.47 us         42340 cycles
+  reduce_mst     p= 4  n=   16384       11.49 us         39019 cycles
+  reduce_bucket  p= 4  n=   16384        4.37 us         14835 cycles
+  reduce_linear  p= 4  n=  131072      136.02 us        461942 cycles
+  reduce_mst     p= 4  n=  131072       94.12 us        319648 cycles
+  reduce_bucket  p= 4  n=  131072       31.22 us        106011 cycles
+  reduce_linear  p= 4  n= 1048576     1204.44 us       4090352 cycles
+  reduce_mst     p= 4  n= 1048576      748.94 us       2543438 cycles
+  reduce_bucket  p= 4  n= 1048576      300.37 us       1020064 cycles
+  fork_join      p= 6  n=       0        3.05 us         10350 cycles
+  barrier        p= 6  n=       0        1.27 us          4322 cycles
+  reduce_linear  p= 6  n=    1024        2.53 us          8582 cycles
+  reduce_mst     p= 6  n=    1024        6.99 us         23739 cycles
+  reduce_bucket  p= 6  n=    1024        3.69 us         12548 cycles
+  reduce_linear  p= 6  n=   16384       19.11 us         64910 cycles
+  reduce_mst     p= 6  n=   16384       19.15 us         65035 cycles
+  reduce_bucket  p= 6  n=   16384        6.55 us         22233 cycles
+  reduce_linear  p= 6  n=  131072      214.21 us        727461 cycles
+  reduce_mst     p= 6  n=  131072      139.26 us        472950 cycles
+  reduce_bucket  p= 6  n=  131072       32.44 us        110176 cycles
+  reduce_linear  p= 6  n= 1048576     2614.56 us       8879224 cycles
+  reduce_mst     p= 6  n= 1048576     1201.82 us       4081451 cycles
+  reduce_bucket  p= 6  n= 1048576      302.47 us       1027211 cycles
+  fork_join      p= 8  n=       0        3.29 us         11173 cycles
+  barrier        p= 8  n=       0        0.78 us          2661 cycles
+  reduce_linear  p= 8  n=    1024        3.04 us         10325 cycles
+  reduce_mst     p= 8  n=    1024        5.84 us         19837 cycles
+  reduce_bucket  p= 8  n=    1024        3.97 us         13474 cycles
+  reduce_linear  p= 8  n=   16384       26.01 us         88347 cycles
+  reduce_mst     p= 8  n=   16384       20.21 us         68627 cycles
+  reduce_bucket  p= 8  n=   16384        6.66 us         22628 cycles
+  reduce_linear  p= 8  n=  131072      310.80 us       1055497 cycles
+  reduce_mst     p= 8  n=  131072      143.41 us        487015 cycles
+  reduce_bucket  p= 8  n=  131072       29.94 us        101665 cycles
+  reduce_linear  p= 8  n= 1048576     4276.68 us      14523904 cycles
+  reduce_mst     p= 8  n= 1048576     1497.65 us       5086137 cycles
+  reduce_bucket  p= 8  n= 1048576      337.57 us       1146402 cycles
+  fork_join      p=10  n=       0        3.95 us         13400 cycles
+  barrier        p=10  n=       0        0.97 us          3279 cycles
+  reduce_linear  p=10  n=    1024        3.87 us         13149 cycles
+  reduce_mst     p=10  n=    1024        7.93 us         26936 cycles
+  reduce_bucket  p=10  n=    1024        5.65 us         19191 cycles
+  reduce_linear  p=10  n=   16384       33.61 us        114137 cycles
+  reduce_mst     p=10  n=   16384       27.13 us         92137 cycles
+  reduce_bucket  p=10  n=   16384        9.81 us         33307 cycles
+  reduce_linear  p=10  n=  131072      375.49 us       1275187 cycles
+  reduce_mst     p=10  n=  131072      194.88 us        661833 cycles
+  reduce_bucket  p=10  n=  131072       35.44 us        120359 cycles
+  reduce_linear  p=10  n= 1048576     5879.26 us      19966357 cycles
+  reduce_mst     p=10  n= 1048576     2278.80 us       7738978 cycles
+  reduce_bucket  p=10  n= 1048576      408.90 us       1388665 cycles
+  fork_join      p=12  n=       0        4.74 us         16107 cycles
+  barrier        p=12  n=       0        2.13 us          7243 cycles
+  reduce_linear  p=12  n=    1024        4.25 us         14444 cycles
+  reduce_mst     p=12  n=    1024       13.89 us         47164 cycles
+  reduce_bucket  p=12  n=    1024        6.62 us         22477 cycles
+  reduce_linear  p=12  n=   16384       41.39 us        140579 cycles
+  reduce_mst     p=12  n=   16384       31.18 us        105883 cycles
+  reduce_bucket  p=12  n=   16384       10.63 us         36087 cycles
+  reduce_linear  p=12  n=  131072      465.27 us       1580094 cycles
+  reduce_mst     p=12  n=  131072      202.55 us        687867 cycles
+  reduce_bucket  p=12  n=  131072       37.11 us        126037 cycles
+  reduce_linear  p=12  n= 1048576     7140.29 us      24248918 cycles
+  reduce_mst     p=12  n= 1048576     2615.34 us       8881867 cycles
+  reduce_bucket  p=12  n= 1048576      512.70 us       1741154 cycles
+  fork_join      p=16  n=       0        5.09 us         17290 cycles
+  barrier        p=16  n=       0        1.35 us          4597 cycles
+  reduce_linear  p=16  n=    1024        5.25 us         17842 cycles
+  reduce_mst     p=16  n=    1024       10.79 us         36632 cycles
+  reduce_bucket  p=16  n=    1024        6.63 us         22500 cycles
+  reduce_linear  p=16  n=   16384       58.18 us        197592 cycles
+  reduce_mst     p=16  n=   16384       31.56 us        107170 cycles
+  reduce_bucket  p=16  n=   16384       10.71 us         36359 cycles
+  reduce_linear  p=16  n=  131072      651.85 us       2213723 cycles
+  reduce_mst     p=16  n=  131072      211.95 us        719797 cycles
+  reduce_bucket  p=16  n=  131072       37.04 us        125793 cycles
+  reduce_linear  p=16  n= 1048576     9615.44 us      32654714 cycles
+  reduce_mst     p=16  n= 1048576     3484.53 us      11833714 cycles
+  reduce_bucket  p=16  n= 1048576      961.75 us       3266155 cycles
+  fork_join      p=20  n=       0        6.59 us         22383 cycles
+  barrier        p=20  n=       0        3.49 us         11849 cycles
+  reduce_linear  p=20  n=    1024        6.32 us         21449 cycles
+  reduce_mst     p=20  n=    1024       24.92 us         84640 cycles
+  reduce_bucket  p=20  n=    1024       10.12 us         34383 cycles
+  reduce_linear  p=20  n=   16384       75.20 us        255381 cycles
+  reduce_mst     p=20  n=   16384       44.79 us        152124 cycles
+  reduce_bucket  p=20  n=   16384       15.37 us         52200 cycles
+  reduce_linear  p=20  n=  131072      841.84 us       2858946 cycles
+  reduce_mst     p=20  n=  131072      280.98 us        954229 cycles
+  reduce_bucket  p=20  n=  131072       48.04 us        163161 cycles
+  reduce_linear  p=20  n= 1048576    11977.73 us      40677200 cycles
+  reduce_mst     p=20  n= 1048576     4810.79 us      16337792 cycles
+  reduce_bucket  p=20  n= 1048576     1706.89 us       5796707 cycles
+wrote results/final/omp_costs.csv

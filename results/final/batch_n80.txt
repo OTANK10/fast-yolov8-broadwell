@@ -1,0 +1,8 @@
+wrote /tmp/yolo_batch_out_otank.bin (1x84x8400), 63 convs, kernels: conv_2x6 (one 2x6 asm microkernel, bias + SiLU fused)
+
+batch: 80 images on 20 cores, median of 3 runs
+one-time: weights load+pack 22.97 ms, first forward (main) 162.69 ms, other threads' first forward 268.93 ms
+image-parallel: 692.50 ms total, 8.656 ms/image, 115.5 images/s  (with one-time: 14.339 ms/image)
+layer-parallel: 1206.77 ms total, 15.085 ms/image, 66.3 images/s
+images done per thread (last run): 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4
+csv,batch,80,20,692.5028,1206.7691,22.9701,162.6868,268.9313

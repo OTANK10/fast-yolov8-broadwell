@@ -80,6 +80,7 @@ def main():
     ap.add_argument("--no-compat-patch", action="store_true",
                     help="skip the OpenCV<=4.6 broadcast patch (see module docstring)")
     ap.add_argument("--out", default=None, help="optional output path for the .onnx file")
+    ap.add_argument("--batch", type=int, default=1, help="fixed batch size baked into the model (default 1)")
     args = ap.parse_args()
 
     from ultralytics import YOLO  # imported here so --help works without ultralytics
@@ -104,6 +105,7 @@ def main():
             opset=args.opset,
             simplify=not args.no_simplify,
             dynamic=False,   # fixed input shape: required/safest for cv2.dnn
+            batch=args.batch,
             nms=False,       # keep raw 1x84xN output; NMS is done in infer.py with cv2.dnn.NMSBoxes
         )
         shutil.move(str(exported), str(out))
@@ -119,7 +121,7 @@ def main():
         import cv2
         import numpy as np
         net = cv2.dnn.readNetFromONNX(str(onnx_path))
-        net.setInput(np.zeros((1, 3, args.imgsz, args.imgsz), np.float32))
+        net.setInput(np.zeros((args.batch, 3, args.imgsz, args.imgsz), np.float32))
         out = net.forward()
         print("[check] OpenCV %s loaded %s, output shape %s" % (cv2.__version__, onnx_path, out.shape))
     except ImportError:

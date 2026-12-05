@@ -7,6 +7,10 @@
  *     --kernels team  the mid-project kernels below (one per owner), bias/SiLU as separate passes
  *     --threads T     strong scaling: one image, every layer split over T OpenMP threads
  *     --images P      weak scaling: P images on P threads, one whole image per thread (no sharing)
+ *     --batch N       batch: N images on T (--threads) cores, two ways: image-parallel (each core takes
+ *                     whole images from a shared queue) and layer-parallel (images one after another,
+ *                     every layer split over T). Also reports the one-time costs (weights, buffers) so the
+ *                     cost per image can be shown amortizing as N grows.
  *     weights.bin  from pipeline/export_weights.py (BatchNorm already folded by the ONNX export)
  *     input.bin    1x3x640x640 float32 NCHW (the OpenCV blob: pixels / 255, RGB)
  *     output.bin   1x84x8400 float32, the same tensor OpenCV DNN's forward() returns
@@ -388,29 +392,34 @@ static double median(std::vector<double> v) {
 
 int main(int argc, char **argv) {
     std::vector<const char *> pos;
-    int threads = 1, images = 0;
+    int threads = 1, images = 0, batch = 0;
     for (int i = 1; i < argc; i++) {
         if (!strcmp(argv[i], "--kernels") && i + 1 < argc) g_team = !strcmp(argv[++i], "team");
         else if (!strcmp(argv[i], "--threads") && i + 1 < argc) threads = atoi(argv[++i]);
         else if (!strcmp(argv[i], "--images") && i + 1 < argc) images = atoi(argv[++i]);
+        else if (!strcmp(argv[i], "--batch") && i + 1 < argc) batch = atoi(argv[++i]);
         else pos.push_back(argv[i]);
     }
     if (pos.size() < 3) {
         fprintf(stderr, "usage: %s <weights.bin> <input.bin 1x3x640x640> <output.bin 1x84x8400> [reps=10] "
-                        "[--kernels 2x6|team] [--threads T] [--images P]\n", argv[0]);
+                        "[--kernels 2x6|team] [--threads T] [--images P] [--batch N]\n", argv[0]);
         return 1;
     }
     const int reps = pos.size() > 3 ? atoi(pos[3]) : 10;
 #ifdef _OPENMP
-    omp_set_num_threads(images > 0 ? 1 : threads);
+    omp_set_num_threads(images > 0 || batch > 0 ? 1 : threads);
 #else
     if (threads > 1 || images > 1) fprintf(stderr, "warning: built without OpenMP, running 1 thread\n");
 #endif
-    load_weights(pos[0]);
+    const uint64_t c0 = rdtsc();
+    load_weights(pos[0]); /* one-time: read + pack every layer's weights */
+    const uint64_t c1 = rdtsc();
     const std::vector<float> image = read_file(pos[1], (size_t)3 * 640 * 640);
     std::vector<float> out((size_t)84 * 8400);
 
+    const uint64_t c2 = rdtsc();
     forward(image.data(), out.data()); /* warm-up: allocates every buffer */
+    const uint64_t c3 = rdtsc();
     const std::vector<double> flops = g_prof.flops; /* conv FLOPs per group, one forward pass */
     FILE *f = fopen(pos[2], "wb");
     if (!f || fwrite(out.data(), 4, out.size(), f) != out.size()) { fprintf(stderr, "cannot write %s\n", pos[2]); return 1; }
@@ -427,6 +436,58 @@ int main(int argc, char **argv) {
     for (double fl : flops) conv_flops += fl;
 
 #ifdef _OPENMP
+    if (batch > 0) {
+        /* one-time costs, measured cold in this process: weights (read + pack) and the first forward
+           on a thread (allocates and first-touches its buffers; the main thread's is c2..c3) */
+        const double load_ms = ms((double)(c1 - c0)), first_ms = ms((double)(c3 - c2));
+        const int T = threads;
+        std::vector<std::vector<float>> outs(T, std::vector<float>(out.size()));
+        std::vector<double> warm(T);
+        std::vector<double> ip, lp;
+        const uint64_t w0 = rdtsc();
+#pragma omp parallel num_threads(T)
+        { /* other threads' first forward: their own buffers, in parallel */
+            const int t = omp_get_thread_num();
+            const uint64_t a = rdtsc();
+            if (t) forward(image.data(), outs[t].data());
+            warm[t] = (double)(rdtsc() - a);
+        }
+        const double warm_ms = ms((double)(rdtsc() - w0));
+        std::vector<int> done(T);
+        for (int r = 0; r < reps; r++) {
+            /* image-parallel: N images, a shared queue (dynamic, 1 image per grab), whole network per image.
+               Inner parallel regions are serialized (nested parallelism is off), so each image runs on one core. */
+            std::fill(done.begin(), done.end(), 0);
+            const uint64_t t0 = rdtsc();
+#pragma omp parallel for num_threads(T) schedule(dynamic, 1)
+            for (int i = 0; i < batch; i++) {
+                const int t = omp_get_thread_num();
+                forward(image.data(), outs[t].data());
+                done[t]++;
+            }
+            ip.push_back((double)(rdtsc() - t0));
+        }
+        for (int t = 0; t < T; t++)
+            if (done[t] && memcmp(outs[t].data(), out.data(), out.size() * 4)) { fprintf(stderr, "thread %d: output differs\n", t); return 1; }
+        omp_set_num_threads(T); /* layer-parallel: same N images one after another, each layer over T */
+        for (int r = 0; r < reps; r++) {
+            const uint64_t t0 = rdtsc();
+            for (int i = 0; i < batch; i++) forward(image.data(), out.data());
+            lp.push_back((double)(rdtsc() - t0));
+        }
+        const double tip = ms(median(ip)), tlp = ms(median(lp));
+        const double fixed = load_ms + first_ms + warm_ms;
+        printf("\nbatch: %d images on %d cores, median of %d runs\n", batch, T, reps);
+        printf("one-time: weights load+pack %.2f ms, first forward (main) %.2f ms, other threads' first forward %.2f ms\n",
+               load_ms, first_ms, warm_ms);
+        printf("image-parallel: %.2f ms total, %.3f ms/image, %.1f images/s  (with one-time: %.3f ms/image)\n",
+               tip, tip / batch, batch * 1e3 / tip, (tip + fixed) / batch);
+        printf("layer-parallel: %.2f ms total, %.3f ms/image, %.1f images/s\n", tlp, tlp / batch, batch * 1e3 / tlp);
+        printf("images done per thread (last run):");
+        for (int t = 0; t < T; t++) printf(" %d", done[t]);
+        printf("\ncsv,batch,%d,%d,%.4f,%.4f,%.4f,%.4f,%.4f\n", batch, T, tip, tlp, load_ms, first_ms, warm_ms);
+        return 0;
+    }
     if (images > 0) { /* weak scaling: P threads, each runs whole forwards on its own image and buffers */
         std::vector<double> round;
         std::vector<std::vector<float>> outs(images, std::vector<float>(out.size()));

@@ -169,6 +169,10 @@ int main() {
             worst = std::fmax(worst, check_kernel("c2x6", conv_2x6, make_desc(c.N, c.C, c.H, c.W, c.K, c.R, c.st, c.silu), rng));
         for (int Wd : {6, 7, 8, 9, 10, 11, 12, 13, 20, 40})
             worst = std::fmax(worst, check_kernel("c2x6", conv_2x6, make_desc(1, 16, 3, Wd, 32, 3, 1, 1), rng));
+        for (auto c : cs)  /* grid split: correct for any thread count / block shape (run with OMP_NUM_THREADS=1..20) */
+            worst = std::fmax(worst, check_kernel("c2x6g", conv_2x6_grid, make_desc(c.N, c.C, c.H, c.W, c.K, c.R, c.st, c.silu), rng));
+        for (int Wd : {6, 7, 13, 20, 40})
+            worst = std::fmax(worst, check_kernel("c2x6g", conv_2x6_grid, make_desc(1, 16, 7, Wd, 32, 3, 1, 1), rng));
     }
     {   // every sweep tile on one shape where all of them apply (K/8 = 4, width 20)
         conv_fn_t tiles[] = {conv3x3_s1_t1x1, conv3x3_s1_t1x2, conv3x3_s1_t1x4, conv3x3_s1_t1x5, conv3x3_s1_t1x10,

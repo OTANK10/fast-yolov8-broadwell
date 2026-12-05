@@ -30,6 +30,12 @@
  * synchronization is the implicit barrier at the end of the layer.
  */
 #include <algorithm>
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#ifdef _OPENMP
+#include <omp.h>
+#endif
 #include <immintrin.h>
 #include "common.h"
 #include "epilogue.h"
@@ -184,6 +190,79 @@ void conv_2x6(const conv_desc_t *d, const float *in, const float *w, const float
                                      in_row, wk, w_kb, bk, orow + (size_t)ow * CB, o_plane, d->fuse_silu);
                 }
             }
+}
+
+
+/* ---------------------------------------------------------------------------------------------
+ * conv_2x6_grid: the same microkernels, but each layer's output plane is split over the threads as
+ * a 2D spatial grid of PR row blocks x PC column blocks (default for 20 threads: 4 x 5), and every
+ * thread computes ALL output channels of its block. conv_2x6 instead splits (channel pair, row):
+ * full-width row strips per group of 16 channels. Experiment for the report: strips vs grid.
+ *
+ * Grid shape: env FASTYOLO_GRID="RxC" (R*C must equal the thread count), else the most square
+ * factorisation with R <= C (20 -> 4x5, 16 -> 4x4, 12 -> 3x4, 10 -> 2x5, 6 -> 2x3, 2 -> 1x2).
+ * A block's width is covered with 2x6 / 2x5 tiles when it splits exactly into them (w = 6a + 5b),
+ * otherwise (narrow blocks, e.g. 20 / 5 = 4 columns) with the intrinsics fallback.
+ * --------------------------------------------------------------------------------------------- */
+static void grid_shape(int T, int *pr, int *pc) {
+    if (const char *e = getenv("FASTYOLO_GRID")) {
+        int r = 0, c = 0;
+        if (sscanf(e, "%dx%d", &r, &c) == 2 && r > 0 && c > 0 && r * c == T) { *pr = r; *pc = c; return; }
+    }
+    int r = (int)std::sqrt((double)T);
+    while (T % r) r--;
+    *pr = r; *pc = T / r;
+}
+
+void conv_2x6_grid(const conv_desc_t *d, const float *in, const float *w, const float *bias, float *out) {
+    const int Cb = ceil_div(d->C, CB), Kb = ceil_div(d->K, CB), R = d->R, S = d->S, st = d->stride;
+    const int hi = d->in_halo, ho = d->out_halo;
+    const int Hp = d->H + 2 * hi, Wp = d->W + 2 * hi, OHp = d->OH + 2 * ho, OWp = d->OW + 2 * ho;
+    const size_t in_plane = (size_t)Hp * Wp * CB, in_row = (size_t)Wp * CB;
+    const size_t o_plane = (size_t)OHp * OWp * CB, o_row = (size_t)OWp * CB;
+    const size_t w_kb = (size_t)Cb * R * S * CB * CB;
+    const size_t pix = (size_t)st * CB;
+    const int OH = d->OH, OW = d->OW, N = d->N;
+    const bool kind_ok = (R == 3 || (R == 1 && st == 1)) && R == S;
+    const ukr_t u6 = R == 1 ? ukr2x6_ps32_k1 : st == 1 ? ukr2x6_ps32_k3 : ukr2x6_ps64_k3;
+    const ukr_t u5 = R == 1 ? ukr2x5_ps32_k1 : st == 1 ? ukr2x5_ps32_k3 : ukr2x5_ps64_k3;
+
+#pragma omp parallel
+    {
+        int T = 1, t = 0;
+#ifdef _OPENMP
+        T = omp_get_num_threads(); t = omp_get_thread_num();
+#endif
+        int PR, PC;
+        grid_shape(T, &PR, &PC);
+        const int br = t / PC, bc = t % PC;                     /* this thread's block */
+        const int r0 = (int)((long)OH * br / PR), r1 = (int)((long)OH * (br + 1) / PR);
+        const int c0 = (int)((long)OW * bc / PC), c1 = (int)((long)OW * (bc + 1) / PC);
+        const int wd = c1 - c0, n5 = (6 - wd % 6) % 6;
+        const bool full = kind_ok && wd >= 5 && wd >= 5 * n5;  /* block width splits into 6s and 5s */
+        for (int n = 0; n < N; n++)
+            for (int kb = 0; kb < Kb; kb += 2) {
+                const int nk = std::min(2, Kb - kb);
+                const float *wk = w + (size_t)kb * w_kb;
+                const float *bk = bias + (size_t)kb * CB;
+                for (int oh = r0; oh < r1; oh++) {
+                    const float *irow = in + (size_t)n * Cb * in_plane + (size_t)(oh * st + hi - d->pad) * in_row +
+                                        (size_t)(hi - d->pad) * CB + (size_t)c0 * pix;
+                    float *orow = out + ((size_t)n * Kb + kb) * o_plane + (size_t)(oh + ho) * o_row + (size_t)(ho + c0) * CB;
+                    if (nk == 2 && full) {
+                        int ow = 0;
+                        for (; ow < wd - 5 * n5; ow += 6)
+                            u6(Cb, R, S, irow + (size_t)ow * pix, in_plane, in_row, wk, w_kb, bk, orow + (size_t)ow * CB, o_plane, d->fuse_silu);
+                        for (; ow < wd; ow += 5)
+                            u5(Cb, R, S, irow + (size_t)ow * pix, in_plane, in_row, wk, w_kb, bk, orow + (size_t)ow * CB, o_plane, d->fuse_silu);
+                    } else {
+                        for (int ow = 0; ow < wd; ow += 6)
+                            tile_generic(nk, std::min(6, wd - ow), Cb, R, S, (int)pix, irow + (size_t)ow * pix, in_plane,
+                                         in_row, wk, w_kb, bk, orow + (size_t)ow * CB, o_plane, d->fuse_silu);
+                    }
+                }
+            }
+    }
 }
 
 } // namespace fastyolo

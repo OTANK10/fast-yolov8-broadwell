@@ -65,7 +65,8 @@ static const kernel_entry_t KERNELS[] = {
     {"s1_v9", conv3x3_s1_v9, nullptr},
     {"s1_v9mt", conv3x3_s1_v9mt, nullptr},
     {"s1_v10", conv3x3_s1_v10, nullptr},
-    {"c2x6", conv_2x6, nullptr},          // final: one 2x6 asm microkernel, every conv kind (OMP_NUM_THREADS)
+    {"c2x6", conv_2x6, nullptr},
+    {"c2x6g", conv_2x6_grid, nullptr},    // experiment: same kernel, threads in a 2D spatial grid (FASTYOLO_GRID=RxC)          // final: one 2x6 asm microkernel, every conv kind (OMP_NUM_THREADS)
     {"s1_v10mt", conv3x3_s1_v10mt, nullptr},
     {"s1_v2b", conv3x3_s1_v2b, nullptr},
     {"s1_t1x1", conv3x3_s1_t1x1, nullptr}, {"s1_t1x2", conv3x3_s1_t1x2, nullptr}, {"s1_t1x4", conv3x3_s1_t1x4, nullptr},

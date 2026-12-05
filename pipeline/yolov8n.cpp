@@ -2,6 +2,7 @@
  * yolov8n.cpp -- the whole YOLOv8n graph (batch 1, 640x640, FP32) on the team's kernels.
  *
  *   ./build/yolov8n <weights.bin> <input.bin> <output.bin> [reps] [--kernels 2x6|team] [--threads T] [--images P]
+ *     --kernels grid  conv_2x6_grid: same kernels, each layer split over the threads as a 2D spatial grid
  *     --kernels 2x6   (default) every conv is conv_2x6 (src/conv2x6.cpp): one 2x6 inline-asm microkernel,
  *                     bias + SiLU fused, for 3x3 s1, 3x3 s2 and 1x1
  *     --kernels team  the mid-project kernels below (one per owner), bias/SiLU as separate passes
@@ -110,6 +111,7 @@ static void load_weights(const char *path) {
  * as the team reports them (ece028: TSC 2.4 GHz, core assumed at its 3.4 GHz turbo). */
 enum Kind { S1, S2, S2_BIAS_SILU, C1X1, SPPF, DFL_SOFTMAX, NKIND };
 static bool g_team = false; /* --kernels team: the mid-project kernels; default: conv_2x6 everywhere */
+static bool g_grid = false; /* --kernels grid: conv_2x6_grid (threads as a 2D spatial grid; experiment) */
 static const char *KIND_NAME_TEAM[NKIND] = {
     "3x3 s1   conv3x3_s1_v2 (Om), SiLU fused",
     "3x3 s2   kernel_v3 (O'Malley), conv only",
@@ -210,7 +212,7 @@ static Tensor conv(const std::string &name, const Tensor &x, Tensor out = {}) {
     if (!out.p) out = buf(name, L.K, OH, OW);
     const conv_desc_t d = {1, L.C, x.H, x.W, L.K, L.R, L.S, L.stride, L.pad, OH, OW, 1, 1, L.silu};
     g_prof.flops[g_prof.cur] += 2.0 * L.K * L.C * L.R * L.S * OH * OW;
-    if (!g_team) { Timer t(L.R == 1 ? C1X1 : L.stride == 1 ? S1 : S2); conv_2x6(&d, x.p, L.w, L.bias, out.p); }
+    if (!g_team) { Timer t(L.R == 1 ? C1X1 : L.stride == 1 ? S1 : S2); (g_grid ? conv_2x6_grid : conv_2x6)(&d, x.p, L.w, L.bias, out.p); }
     else if (L.R == 1) { Timer t(C1X1); conv1x1(d, x.p, L, out.p); }
     else if (L.stride == 1) { Timer t(S1); conv3x3_s1_v2(&d, x.p, L.w, L.bias, out.p); }
     else conv3x3_s2(d, x.p, L, out.p);
@@ -394,7 +396,7 @@ int main(int argc, char **argv) {
     std::vector<const char *> pos;
     int threads = 1, images = 0, batch = 0;
     for (int i = 1; i < argc; i++) {
-        if (!strcmp(argv[i], "--kernels") && i + 1 < argc) g_team = !strcmp(argv[++i], "team");
+        if (!strcmp(argv[i], "--kernels") && i + 1 < argc) { ++i; g_team = !strcmp(argv[i], "team"); g_grid = !strcmp(argv[i], "grid"); }
         else if (!strcmp(argv[i], "--threads") && i + 1 < argc) threads = atoi(argv[++i]);
         else if (!strcmp(argv[i], "--images") && i + 1 < argc) images = atoi(argv[++i]);
         else if (!strcmp(argv[i], "--batch") && i + 1 < argc) batch = atoi(argv[++i]);
@@ -512,7 +514,7 @@ int main(int argc, char **argv) {
         printf("\nweak scaling: %d images on %d threads (one image per thread), median of %d rounds\n", images, images, reps);
         printf("round %.3f ms (all %d images), %.3f ms per image, %.1f images/s, %.1f FLOPs/cycle per core\n", ms(tt), images,
                ms(tt) / images, images * 1e3 / ms(tt), conv_flops / (tt * cyc_per_tick));
-        printf("csv,weak,%s,%d,%.4f,%.4f\n", g_team ? "team" : "2x6", images, ms(tt), ms(tt) / images);
+        printf("csv,weak,%s,%d,%.4f,%.4f\n", g_team ? "team" : g_grid ? "grid" : "2x6", images, ms(tt), ms(tt) / images);
         return 0;
     }
 #endif
@@ -555,7 +557,7 @@ int main(int argc, char **argv) {
     }
     printf("  %-50s %8.3f  %5.1f%%\n", "glue (layout, upsample, concat, add, decode)", ms(tt - known), 100 * (tt - known) / tt);
     /* one machine-readable line for scripts/scaling_sweep.sh */
-    printf("csv,strong,%s,%d,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f\n", g_team ? "team" : "2x6", threads, ms(tt), km[S1], km[S2] + km[S2_BIAS_SILU],
+    printf("csv,strong,%s,%d,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f\n", g_team ? "team" : g_grid ? "grid" : "2x6", threads, ms(tt), km[S1], km[S2] + km[S2_BIAS_SILU],
            km[C1X1], km[SPPF], km[DFL_SOFTMAX], ms(tt - known), conv_flops / (tt * cyc_per_tick));
     return 0;
 }

@@ -42,6 +42,12 @@ for lab, src, sym in KERNELS:
     lines.append(f"{lab:28} {len(ins):>5} {sum('vfmadd' in s for s in ins):>4} {sum('vbroadcastss' in s for s in ins):>5} "
                  f"{sum(bool(COPY.match(s)) for s in ins):>6} {sum(bool(SPILL.match(s)) for s in ins):>6}")
 os.makedirs("results/final", exist_ok=True)
+with open("results/final/asm_hot_loops.txt", "w") as f:  # the full hot loop of each kernel, for checking by eye
+    f.write(f"compiler: {ver}\n")
+    for lab, ins in loops.items():
+        f.write(f"\n===== {lab}: {len(ins)} instructions =====\n")
+        for s_ in ins:
+            f.write(("  >> " if COPY.match(s_) else "     ") + s_ + "\n")
 open("results/final/asm_evidence.txt", "w").write("\n".join(lines) + "\n")
 print("\n".join(lines))
 # listing: the first ~16 instructions of the 2x6 intrinsics loop around its first copies
@@ -56,4 +62,4 @@ for s in sel:
     out.append(f"!\\textcolor{{red}}{{\\bfseries {esc(s)}  ; copy}}!" if COPY.match(s) else s)
 out.append("\\end{lstlisting}")
 open("results/final/disasm_2x6.tex", "w").write("\n".join(out) + "\n")
-print("wrote results/final/asm_evidence.txt, results/final/disasm_2x6.tex")
+print("wrote results/final/asm_evidence.txt, asm_hot_loops.txt, disasm_2x6.tex")

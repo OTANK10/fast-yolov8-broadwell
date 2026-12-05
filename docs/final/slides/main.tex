@@ -66,80 +66,46 @@ Four highlights follow.
 %---------------------------------------------------------------- 1:30-4:00 Om
 \section{Highlight 1: the microkernel \\ {\normalsize Om}}
 
-\begin{frame}{The 2$\times$6 tile, register by register \who{Om}}
-\begin{columns}[c]
-\column{0.52\textwidth}
-\centering
-\begin{tikzpicture}[r/.style={draw=white,line width=1pt,minimum width=11mm,minimum height=9mm,font=\scriptsize\ttfamily}]
-\foreach \i in {0,...,15} {
-  \pgfmathtruncatemacro{\x}{mod(\i,4)}\pgfmathtruncatemacro{\y}{\i/4}
-  \node[r,fill=soft,text=ocv] at (\x*1.15,-\y*1.0) {ymm\i};
-}
-\only<2->{\foreach \i in {0,...,11} {
-  \pgfmathtruncatemacro{\x}{mod(\i,4)}\pgfmathtruncatemacro{\y}{\i/4}
-  \pgfmathtruncatemacro{\b}{\i/6}\pgfmathtruncatemacro{\j}{mod(\i,6)}
-  \node[r,fill=acc,text=white] at (\x*1.15,-\y*1.0) {c\b,\j};}}
-\only<3->{\node[r,fill=wgt,text=white] at (2*1.15,-3) {w0}; \node[r,fill=wgt,text=white] at (3*1.15,-3) {w1};}
-\only<4->{\node[r,fill=bc,text=white] at (1*1.15,-3) {x};}
-\end{tikzpicture}
-\column{0.46\textwidth}
-\begin{itemize}
-\item<1-> Output: \textbf{2 blocks of 8 channels $\times$ 6 pixels} = 96 outputs per call
-\item<2-> \textcolor{acc}{\textbf{12 accumulators}}: 2 more than the 10 FMA latency needs; start at the bias
-\item<3-> \textcolor{wgt}{\textbf{2 weight vectors}}: 8 output channels each, one aligned load
-\item<4-> \textcolor{bc}{\textbf{1 broadcast}}: one input value to all 8 lanes
-\item<5-> Per step: 2 loads + 6 broadcasts $\to$ \textbf{12 FMAs}\\
-each weight used 6$\times$, each input 2$\times$\\
-\textbf{15 of 16 registers}, FMA ports are the bottleneck
-\end{itemize}
-\end{columns}
-\end{frame}
-
-\begin{frame}{Plot twist: 2$\times$6 should win, but it lost \who{Om}}
+\begin{frame}{Since mid-project: why 2$\times$6 lost to 2$\times$5 \who{Om}}
 \begin{columns}[T]
-\column{0.47\textwidth}
-More independent chains (12 vs 10) should mean higher throughput. With intrinsics it did not:
+\column{0.46\textwidth}
+\textbf{2$\times$6 tile}: 12 accumulators + 2 weights + 1 broadcast = 15 of 16 registers. More chains than 2$\times$5, so it should be faster.
 \medskip
 
 \footnotesize
-\begin{tabular}{@{}lcc@{}}\toprule
-\% of peak & 2$\times$5 intr. & 2$\times$6 intr.\\\midrule
-microkernel alone & \textbf{85.3} & 81.2\\
-all 32 real layers & \textbf{77.2} & 75.3\\\bottomrule
+\begin{tabular}{@{}lccc@{}}\toprule
+per tap (GCC 8.5) & copies & spills & \% peak\\\midrule
+2$\times$5 intrinsics & 1 & 0 & \textbf{85}\\
+2$\times$6 intrinsics & \alert{14} & \alert{3} & 81\\\bottomrule
 \end{tabular}
 \normalsize
 \bigskip
 
-\textbf{Why}: with intrinsics the compiler picks the registers. At 15 live registers GCC adds \alert{14 register copies and 3 spills per tap} (2$\times$5: 1 copy). Copies take issue slots; spills add stores and reloads.
+With 15 live registers the \textbf{compiler} runs out of room: register copies and spills inside the hot loop.
 \column{0.5\textwidth}
-\small 2$\times$6 intrinsics, hot loop (GCC 8.5 on ece028):
+\small 2$\times$6 intrinsics, hot loop on ece028:
 \IfFileExists{figs/disasm_2x6.tex}{\input{figs/disasm_2x6.tex}}{\fbox{run scripts/asm\_evidence.py}}
 \end{columns}
 \end{frame}
 
-\begin{frame}{The fix: write the inner loop in inline assembly \who{Om}}
+\begin{frame}{The fix: inline asm, one kernel for every conv \who{Om}}
 \begin{columns}[c]
-\column{0.58\textwidth}
-\includegraphics[width=\linewidth]{figs/ukr_sweep_asm.png}
-\column{0.4\textwidth}
-Tap written in inline asm:\\[2pt]
-\footnotesize
-\begin{tabular}{@{}lcc@{}}
-per tap & copies & spills\\\hline
-2$\times$5 intrinsics & 1 & 0\\
-2$\times$6 intrinsics & \alert{14} & \alert{3}\\
-2$\times$6 inline asm & 8$^*$ & \textbf{0}\\
-\end{tabular}\\[2pt]
-\scriptsize $^*$ only at the end of the tap: GCC rotates the accumulators\normalsize
-\medskip
+\column{0.44\textwidth}
+\textbf{We pick the registers}: the tap in inline asm\\
+\textbf{0 spills}, no copies inside the tap
+\bigskip
 
 \begin{tabular}{@{}lr@{}}
-microkernel alone & \bignum{95\%}\\[3pt]
-all 32 stride-1 layers & 77\% $\to$ \bignum{85\%}\\
+microkernel alone & \bignum{95\%}\\[4pt]
+32 stride-1 layers & 77\% $\to$ \bignum{85\%}\\[4pt]
+whole network, 1 core & 129 $\to$ \bignum{123 ms}\\
 \end{tabular}
 \bigskip
 
-\small Same kernel for \textbf{all 63 convs}: stride 2 = pixel stride 16, 1$\times$1 = 1 tap.
+\textbf{One kernel, all 63 convs}, bias + SiLU fused:\\
+stride 2 = pixel stride 16, 1$\times$1 = 1 tap
+\column{0.54\textwidth}
+\includegraphics[width=\linewidth]{figs/ukr_sweep_asm.png}
 \end{columns}
 \end{frame}
 

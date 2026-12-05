@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
-"""Ours vs OpenCV DNN, throughput vs problem size, 20 cores (results/final/vs_opencv_*.csv).
+"""Ours vs OpenCV DNN, throughput vs problem size, 20 cores, strong-scaling scheme only
+(results/final/vs_opencv_*.csv from vs_opencv_sweep.sh).
 
     python scripts/plot_vs_opencv.py   ->  results/final/fig_vs_opencv.png, and a table on stdout
 
 x: number of images N.  y: images/s (N / wall time for all N images, setup excluded).
-Ours: best of the two schemes at each N (solid), and each scheme (thin). OpenCV: best of batched blob
-and one image at a time (solid), and each way (thin).
+Ours: every image divided over all 20 cores, one image after another (the generic scheme: it needs no
+batch and works the same for any number of images). OpenCV: the same, one image at a time on 20 threads,
+and, for reference, its best case, one forward on a batched N-image blob.
 """
 import csv
 import matplotlib
@@ -21,35 +23,26 @@ ours = sorted(csv.DictReader(open(D + "vs_opencv_ours.csv")), key=lambda r: int(
 ocv = {int(r["images"]): r for r in csv.DictReader(open(D + "vs_opencv_opencv.csv"))}
 N = [int(r["images"]) for r in ours]
 T = int(ours[0]["threads"])
-ip = [n * 1e3 / float(r["image_parallel_ms"]) for n, r in zip(N, ours)]
-lp = [n * 1e3 / float(r["layer_parallel_ms"]) for n, r in zip(N, ours)]
-ob = [n * 1e3 / float(ocv[n]["batched_ms"]) for n in N]
-os_ = [n * 1e3 / float(ocv[n]["sequential_ms"]) for n in N]
-best_o = [max(a, b) for a, b in zip(ip, lp)]
-best_c = [max(a, b) for a, b in zip(ob, os_)]
+us = [n * 1e3 / float(r["layer_parallel_ms"]) for n, r in zip(N, ours)]
+cs = [n * 1e3 / float(ocv[n]["sequential_ms"]) for n in N]
+cb = [n * 1e3 / float(ocv[n]["batched_ms"]) for n in N]
 
-fig, ax = plt.subplots(figsize=(10, 5.8))
-ax.plot(N, ip, "o:", color=OURS, lw=1.3, ms=4, alpha=0.55, label="ours: whole images per core")
-ax.plot(N, lp, "s:", color=OURS, lw=1.3, ms=4, alpha=0.55, label="ours: each image divided over all cores")
-ax.plot(N, ob, "o:", color=OCV, lw=1.3, ms=4, alpha=0.7, label="OpenCV: one batched forward")
-ax.plot(N, os_, "s:", color=OCV, lw=1.3, ms=4, alpha=0.7, label="OpenCV: one image at a time")
-ax.plot(N, best_o, "-", color=OURS, lw=3, label="ours, best")
-ax.plot(N, best_c, "-", color=OCV, lw=3, label="OpenCV DNN, best")
-for k in sorted({len(N) - 1, max(range(len(N)), key=lambda i: best_o[i] / best_c[i])}):
-    ax.annotate("", xy=(N[k], best_o[k]), xytext=(N[k], best_c[k]), arrowprops=dict(arrowstyle="<->", lw=1.4))
-    ax.annotate(f"{best_o[k] / best_c[k]:.1f}\u00d7", xy=(N[k], (best_o[k] + best_c[k]) / 2), xytext=(8, 0),
-                textcoords="offset points", va="center", fontsize=14, fontweight="bold")
-dips = [i for i in range(1, len(N) - 1) if N[i] % T and N[i] > T and best_o[i] < best_o[i - 1]]
-for i in dips[:1]:
-    ax.annotate(f"N = {N[i]}: {N[i] % T} images\nleft for a 2nd round", xy=(N[i], best_o[i]), xytext=(N[i] + 0.8, best_o[i] + 22),
-                fontsize=11, arrowprops=dict(arrowstyle="->", lw=1))
-ax.set_xticks(N); ax.set_xlim(0, N[-1] + 3); ax.set_ylim(0, None)
+fig, ax = plt.subplots(figsize=(10, 5.6))
+ax.plot(N, us, "o-", color=OURS, lw=3, ms=7, label=f"ours: each image divided over {T} cores")
+ax.plot(N, cs, "s-", color=OCV, lw=3, ms=6, label=f"OpenCV DNN: one image at a time, {T} threads")
+ax.plot(N, cb, "^--", color=OCV, lw=1.6, ms=5, alpha=0.8, label="OpenCV DNN: one batched forward (reference)")
+k = len(N) - 1
+for other, lab in ((cs, "one at a time"), (cb, "batched")):
+    ax.annotate("", xy=(N[k], us[k]), xytext=(N[k], other[k]), arrowprops=dict(arrowstyle="<->", lw=1.3))
+ax.text(N[k] + 0.6, (us[k] + cb[k]) / 2, f"{us[k] / cb[k]:.2f}×", va="center", fontsize=13, fontweight="bold")
+ax.text(N[k] + 0.6, (cb[k] + cs[k]) / 2 - 3, f"{us[k] / cs[k]:.2f}×", va="center", fontsize=13, fontweight="bold")
+ax.set_xticks(N); ax.set_xlim(0, N[-1] + 4); ax.set_ylim(0, max(us) * 1.25)
 ax.set_xlabel(f"problem size: images N ({T} cores)"); ax.set_ylabel("images per second")
-ax.set_title(f"YOLOv8n on {T} cores: ours vs OpenCV DNN", loc="left")
-ax.legend(loc="best", fontsize=11)
+ax.set_title(f"Strong-scaling scheme on {T} cores: ours vs OpenCV DNN", loc="left")
+ax.legend(loc="lower right", fontsize=11)
 fig.tight_layout()
 fig.savefig(D + "fig_vs_opencv.png", dpi=200)
 print("wrote", D + "fig_vs_opencv.png\n")
-print(f"{'N':>3} {'ours img':>9} {'ours div':>9} {'ocv batch':>9} {'ocv seq':>8} {'best/best':>9}")
+print(f"{'N':>3} {'ours':>6} {'ocv 1-by-1':>10} {'ocv batch':>9} {'vs 1-by-1':>9} {'vs batch':>8}")
 for i, n in enumerate(N):
-    print(f"{n:>3} {ip[i]:>9.1f} {lp[i]:>9.1f} {ob[i]:>9.1f} {os_[i]:>8.1f} {best_o[i] / best_c[i]:>9.2f}")
+    print(f"{n:>3} {us[i]:>6.1f} {cs[i]:>10.1f} {cb[i]:>9.1f} {us[i] / cs[i]:>9.2f} {us[i] / cb[i]:>8.2f}")

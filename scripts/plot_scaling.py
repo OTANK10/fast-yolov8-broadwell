@@ -8,7 +8,7 @@ Strong: one image, every layer split over P cores (strong.csv; OpenCV: opencv_st
 Weak:   K images per core (weak_k10.csv from scripts/weak_sweep.sh), image-parallel, so the work grows
         with P. ideal = P x the 1-core rate on K images. 1 image per core (weak.csv) is shown too.
 """
-import csv, os  # STRONG10=1 python ... draws the fixed 10-image strong run instead of 1 image
+import csv, os
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
@@ -22,39 +22,31 @@ rd = lambda f: list(csv.DictReader(open(D + f)))
 
 fig, (a, b) = plt.subplots(1, 2, figsize=(15, 5.8))
 
-# strong
+# strong: a fixed workload of 10 images, each divided over P cores (strong_n10.csv, layer-parallel column).
+# The one-time setup this scheme needs (weights load + pack, the first forward that allocates the buffers)
+# is measured cold in each run; "with setup" spreads it over the 10 images. 1 image (strong.csv) for reference.
 o = {int(r["threads"]): 1e3 / float(r["forward_median_ms"]) for r in rd("opencv_strong.csv")}
-if os.environ.get("STRONG10") and os.path.exists(D + "strong_n10.csv"):  # fixed 10-image workload (opt-in)
-    s10 = sorted(rd("strong_n10.csv"), key=lambda r: int(r["threads"]))
-    P = [int(r["threads"]) for r in s10]
-    ipi = [int(r["images"]) * 1e3 / float(r["image_parallel_ms"]) for r in s10]
-    ipl = [int(r["images"]) * 1e3 / float(r["layer_parallel_ms"]) for r in s10]
-    base = max(ipi[0], ipl[0])
-    a.plot(P, [p * base for p in P], "-", color=INK, lw=2, label="ideal (P x 1-core rate)")
-    a.plot(P, ipi, "o-.", color=OURS, lw=2.2, ms=6, label="ours, image-parallel")
-    a.plot(P, ipl, "D--", color=OURS2, lw=2, ms=5, label="ours, layer-parallel")
-    ips = ipi if ipi[-1] >= ipl[-1] else ipl
-    if int(s10[0]["images"]) in P:  # one image per core: a single round
-        k = P.index(int(s10[0]["images"]))
-        a.annotate(f"{P[k]} cores: 1 round\n({ipi[k] / (P[k] * base) * 100:.0f}% of ideal)", xy=(P[k], ipi[k]),
-                   xytext=(P[k] + 2.5, ipi[k] + 8), fontsize=12, arrowprops=dict(arrowstyle="->", color=INK, lw=1))
-    title = "Strong scaling: 10 images"
-else:  # 1 image (strong.csv)
-    s = sorted(rd("strong.csv"), key=lambda r: int(r["threads"]))
-    P = [int(r["threads"]) for r in s]
-    ips = [1e3 / float(r["total_ms"]) for r in s]
-    base = ips[0]
-    a.plot(P, [p * base for p in P], "-", color=INK, lw=2, label="ideal (P x 1-core rate)")
-    a.plot(P, ips, "o-.", color=OURS, lw=2.2, ms=6, label="ours: image split into row bands x channel groups")
-    title = "Strong scaling: 1 image divided over P cores"
+s10 = sorted(rd("strong_n10.csv"), key=lambda r: int(r["threads"]))
+P = [int(r["threads"]) for r in s10]
+nim = [int(r["images"]) for r in s10]
+lp = [float(r["layer_parallel_ms"]) for r in s10]
+setup = [float(r["load_ms"]) + float(r["first_fwd_ms"]) for r in s10]
+ips = [n * 1e3 / t for n, t in zip(nim, lp)]
+ipsu = [n * 1e3 / (t + u) for n, t, u in zip(nim, lp, setup)]
+s1 = {int(r["threads"]): 1e3 / float(r["total_ms"]) for r in rd("strong.csv")}
+base = ips[0]
+a.plot(P, [p * base for p in P], "-", color=INK, lw=2, label="ideal (P x 1-core rate)")
+a.plot(P, ips, "o-.", color=OURS, lw=2.2, ms=6, label="ours: 10 images, each divided over P cores")
+a.plot(sorted(s1), [s1[p] for p in sorted(s1)], "x", color=OURS, ms=8, mew=2, label="ours: 1 image (same rate)")
+a.plot(P, ipsu, "^--", color=OURS2, lw=2, ms=6, label="ours: 10 images incl. one-time setup")
 a.plot(sorted(o), [o[p] for p in sorted(o)], "s:", color=OCV, lw=2, ms=5, label="OpenCV DNN (P threads)")
 pm = P[-1]
 a.annotate("", xy=(pm, ips[-1]), xytext=(pm, pm * base), arrowprops=dict(arrowstyle="<->", color=INK, lw=1.5))
 a.text(pm - 0.4, (ips[-1] + pm * base) / 2, f"{ips[-1] / (pm * base) * 100:.0f}% of ideal\n"
        f"({ips[-1]:.0f} vs {pm * base:.0f} img/s)", ha="right", va="center", fontsize=12)
-a.set_title(title, loc="left")
+a.set_title("Strong scaling: 10 images, each divided over P cores", loc="left")
 a.set_xlabel("cores P"); a.set_ylabel("images per second")
-a.set_xlim(0, pm + 1); a.set_ylim(0, None); a.legend(loc="upper left")
+a.set_xlim(0, pm + 1); a.set_ylim(0, None); a.legend(loc="upper left", fontsize=11)
 
 # weak
 if os.path.exists(D + "weak_k10.csv"):

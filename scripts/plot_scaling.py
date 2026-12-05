@@ -47,8 +47,8 @@ if os.path.exists(D + "weak_k10.csv"):
     b.plot(Pw, ipw, "o-.", color=OURS, lw=2.2, ms=6, label="ours, 10 images per core")
     b.annotate("", xy=(Pw[-1], ipw[-1]), xytext=(Pw[-1], Pw[-1] * ipw[0]),
                arrowprops=dict(arrowstyle="<->", color=INK, lw=1.5))
-    b.text(Pw[-1] - 0.4, (ipw[-1] + Pw[-1] * ipw[0]) / 2, f"{ipw[-1] / (Pw[-1] * ipw[0]) * 100:.0f}% of ideal\n"
-           f"({ipw[-1]:.0f} vs {Pw[-1] * ipw[0]:.0f} img/s)", ha="right", va="center", fontsize=12)
+    b.text(Pw[-1], 45, f"{ipw[-1] / (Pw[-1] * ipw[0]) * 100:.0f}% of ideal\n"
+           f"({ipw[-1]:.0f} vs {Pw[-1] * ipw[0]:.0f} img/s at {Pw[-1]} cores)", ha="right", va="center", fontsize=12)
 w1 = sorted(rd("weak.csv"), key=lambda r: int(r["images"]))
 b.plot([int(r["images"]) for r in w1], [int(r["images"]) * 1e3 / float(r["round_ms"]) for r in w1], "^:",
        color=OURS2, lw=2, ms=6, label="ours, 1 image per core")

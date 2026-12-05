@@ -37,7 +37,7 @@ if os.path.exists(D + "strong_n10.csv"):  # fixed workload of 10 images
     if int(s10[0]["images"]) in P:  # one image per core: a single round
         k = P.index(int(s10[0]["images"]))
         a.annotate(f"{P[k]} cores: 1 round\n({ipi[k] / (P[k] * base) * 100:.0f}% of ideal)", xy=(P[k], ipi[k]),
-                   xytext=(P[k] + 0.6, ipi[k] + 14), fontsize=12, arrowprops=dict(arrowstyle="->", color=INK, lw=1))
+                   xytext=(P[k] + 2.5, ipi[k] + 8), fontsize=12, arrowprops=dict(arrowstyle="->", color=INK, lw=1))
     title = "Strong scaling: 10 images"
 else:  # 1 image (strong.csv)
     s = sorted(rd("strong.csv"), key=lambda r: int(r["threads"]))

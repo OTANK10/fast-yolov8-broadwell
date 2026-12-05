@@ -1,0 +1,548 @@
+compiler: g++ (GCC) 8.5.0 20210514 (Red Hat 8.5.0-28)
+
+===== 2x5 intrinsics: 160 instructions =====
+     vmovaps	(%rcx), %ymm6
+     vmovaps	0(%r13,%rdx), %ymm8
+     addq	$256, %rcx
+     addq	$32, %rax
+     vbroadcastss	-32(%rax), %ymm5
+     vbroadcastss	96(%rax), %ymm10
+     vfmadd231ps	%ymm6, %ymm5, %ymm1
+     vfmadd132ps	%ymm8, %ymm0, %ymm5
+     vbroadcastss	(%rax), %ymm0
+     vfmadd231ps	%ymm8, %ymm10, %ymm7
+     vfmadd231ps	%ymm6, %ymm0, %ymm4
+     vfmadd231ps	%ymm8, %ymm0, %ymm9
+     vbroadcastss	32(%rax), %ymm0
+     vfmadd231ps	%ymm6, %ymm0, %ymm3
+     vfmadd231ps	%ymm8, %ymm0, %ymm12
+     vbroadcastss	64(%rax), %ymm0
+     vfmadd231ps	%ymm6, %ymm0, %ymm2
+     vfmadd231ps	%ymm8, %ymm0, %ymm11
+  >> vmovaps	%ymm6, %ymm0
+     vmovaps	-224(%rcx), %ymm8
+     vbroadcastss	-28(%rax), %ymm6
+     vfmadd132ps	%ymm10, %ymm14, %ymm0
+     vmovaps	(%r12,%rdx), %ymm10
+     vfmadd231ps	%ymm8, %ymm6, %ymm1
+     vfmadd231ps	%ymm10, %ymm6, %ymm5
+     vbroadcastss	4(%rax), %ymm6
+     vfmadd231ps	%ymm8, %ymm6, %ymm4
+     vfmadd231ps	%ymm10, %ymm6, %ymm9
+     vbroadcastss	36(%rax), %ymm6
+     vfmadd231ps	%ymm8, %ymm6, %ymm3
+     vfmadd231ps	%ymm10, %ymm6, %ymm12
+     vbroadcastss	68(%rax), %ymm6
+     vfmadd231ps	%ymm8, %ymm6, %ymm2
+     vfmadd231ps	%ymm10, %ymm6, %ymm11
+     vbroadcastss	100(%rax), %ymm6
+     vfmadd231ps	%ymm10, %ymm6, %ymm7
+     vfmadd231ps	%ymm8, %ymm6, %ymm0
+     vmovaps	(%rbx,%rdx), %ymm10
+     vmovaps	-192(%rcx), %ymm8
+     vbroadcastss	-24(%rax), %ymm6
+     vfmadd231ps	%ymm8, %ymm6, %ymm1
+     vfmadd132ps	%ymm10, %ymm5, %ymm6
+     vbroadcastss	8(%rax), %ymm5
+     vfmadd231ps	%ymm8, %ymm5, %ymm4
+     vfmadd231ps	%ymm10, %ymm5, %ymm9
+     vbroadcastss	40(%rax), %ymm5
+     vfmadd231ps	%ymm8, %ymm5, %ymm3
+     vfmadd231ps	%ymm10, %ymm5, %ymm12
+     vbroadcastss	72(%rax), %ymm5
+     vfmadd231ps	%ymm10, %ymm5, %ymm11
+     vfmadd231ps	%ymm8, %ymm5, %ymm2
+     vbroadcastss	104(%rax), %ymm5
+     vfmadd231ps	%ymm8, %ymm5, %ymm0
+     vmovaps	(%r11,%rdx), %ymm8
+     vfmadd132ps	%ymm10, %ymm7, %ymm5
+     vmovaps	-160(%rcx), %ymm10
+     vbroadcastss	-20(%rax), %ymm7
+     vfmadd231ps	%ymm10, %ymm7, %ymm1
+     vfmadd132ps	%ymm8, %ymm6, %ymm7
+     vbroadcastss	12(%rax), %ymm6
+     vfmadd231ps	%ymm10, %ymm6, %ymm4
+     vfmadd231ps	%ymm8, %ymm6, %ymm9
+     vbroadcastss	44(%rax), %ymm6
+     vfmadd231ps	%ymm8, %ymm6, %ymm12
+     vfmadd231ps	%ymm10, %ymm6, %ymm3
+     vbroadcastss	76(%rax), %ymm6
+     vfmadd231ps	%ymm10, %ymm6, %ymm2
+     vfmadd132ps	%ymm8, %ymm11, %ymm6
+     vbroadcastss	108(%rax), %ymm11
+     vfmadd231ps	%ymm10, %ymm11, %ymm0
+     vfmadd132ps	%ymm11, %ymm5, %ymm8
+     vmovaps	-128(%rcx), %ymm10
+     vmovaps	(%r10,%rdx), %ymm11
+     vbroadcastss	-16(%rax), %ymm5
+     vfmadd231ps	%ymm11, %ymm5, %ymm7
+     vfmadd231ps	%ymm10, %ymm5, %ymm1
+     vbroadcastss	16(%rax), %ymm5
+     vfmadd231ps	%ymm10, %ymm5, %ymm4
+     vfmadd231ps	%ymm11, %ymm5, %ymm9
+     vbroadcastss	48(%rax), %ymm5
+     vmovaps	-64(%rcx), %ymm14
+     vmovaps	-32(%rcx), %ymm13
+     vmovaps	(%rsi,%rdx), %ymm15
+     vfmadd231ps	%ymm10, %ymm5, %ymm3
+     vfmadd132ps	%ymm11, %ymm12, %ymm5
+     vbroadcastss	80(%rax), %ymm12
+     vfmadd231ps	%ymm11, %ymm12, %ymm6
+     vfmadd231ps	%ymm10, %ymm12, %ymm2
+     vbroadcastss	112(%rax), %ymm12
+     vfmadd231ps	%ymm10, %ymm12, %ymm0
+     vfmadd231ps	%ymm11, %ymm12, %ymm8
+     vbroadcastss	-12(%rax), %ymm10
+     vmovaps	-96(%rcx), %ymm11
+     vmovaps	(%r8,%rdx), %ymm12
+     vfmadd231ps	%ymm11, %ymm10, %ymm1
+     vfmadd132ps	%ymm12, %ymm7, %ymm10
+     vbroadcastss	20(%rax), %ymm7
+     vfmadd231ps	%ymm12, %ymm7, %ymm9
+     vfmadd231ps	%ymm11, %ymm7, %ymm4
+     vbroadcastss	52(%rax), %ymm7
+     vfmadd231ps	%ymm11, %ymm7, %ymm3
+     vfmadd231ps	%ymm12, %ymm7, %ymm5
+     vbroadcastss	84(%rax), %ymm7
+     vfmadd231ps	%ymm11, %ymm7, %ymm2
+     vfmadd132ps	%ymm12, %ymm6, %ymm7
+     vbroadcastss	116(%rax), %ymm6
+     vfmadd231ps	%ymm11, %ymm6, %ymm0
+     vfmadd231ps	%ymm12, %ymm6, %ymm8
+     vmovaps	(%rdi,%rdx), %ymm11
+     vbroadcastss	-8(%rax), %ymm6
+     vbroadcastss	56(%rax), %ymm12
+     addq	$256, %rdx
+     vfmadd231ps	%ymm14, %ymm6, %ymm1
+     vfmadd231ps	%ymm11, %ymm6, %ymm10
+     vbroadcastss	24(%rax), %ymm6
+     vfmadd231ps	%ymm14, %ymm12, %ymm3
+     vfmadd231ps	%ymm11, %ymm12, %ymm5
+     vbroadcastss	60(%rax), %ymm12
+     vfmadd231ps	%ymm14, %ymm6, %ymm4
+     vfmadd132ps	%ymm11, %ymm9, %ymm6
+     vbroadcastss	88(%rax), %ymm9
+     vfmadd231ps	%ymm11, %ymm9, %ymm7
+     vfmadd231ps	%ymm14, %ymm9, %ymm2
+     vbroadcastss	120(%rax), %ymm9
+     vfmadd132ps	%ymm9, %ymm0, %ymm14
+     vfmadd231ps	%ymm11, %ymm9, %ymm8
+     vbroadcastss	92(%rax), %ymm11
+     vbroadcastss	-4(%rax), %ymm0
+     vbroadcastss	28(%rax), %ymm9
+     vfmadd231ps	%ymm13, %ymm12, %ymm3
+     vfmadd132ps	%ymm15, %ymm5, %ymm12
+     vfmadd231ps	%ymm13, %ymm0, %ymm1
+     vfmadd132ps	%ymm15, %ymm10, %ymm0
+     vfmadd231ps	%ymm13, %ymm11, %ymm2
+     vfmadd132ps	%ymm15, %ymm7, %ymm11
+     vbroadcastss	124(%rax), %ymm7
+     vfmadd231ps	%ymm13, %ymm9, %ymm4
+     vfmadd132ps	%ymm15, %ymm6, %ymm9
+     vfmadd231ps	%ymm13, %ymm7, %ymm14
+     vfmadd132ps	%ymm15, %ymm8, %ymm7
+     cmpq	$768, %rdx
+     jne	.L255
+     addq	$768, %r14
+     addq	-32(%rsp), %r15
+     addq	$768, %r13
+     addq	$768, %r12
+     addq	$768, %rbx
+     addq	$768, %r11
+     addq	$768, %r10
+     addq	$768, %r8
+     addq	$768, %rdi
+     addq	$768, %rsi
+     cmpq	%r14, %r9
+     jne	.L256
+     movq	-48(%rsp), %rsi
+     addq	$2304, %r9
+     addq	%rsi, -24(%rsp)
+     cmpq	%r9, -40(%rsp)
+     jne	.L258
+     movq	24(%rbp), %r15
+
+===== 2x6 intrinsics: 200 instructions =====
+     vmovaps	(%rcx), %ymm14
+     vmovaps	(%r12,%rdx), %ymm13
+     addq	$256, %rcx
+     addq	$32, %rax
+     vbroadcastss	(%rax), %ymm8
+     vbroadcastss	-32(%rax), %ymm2
+     vfmadd231ps	%ymm14, %ymm8, %ymm3
+     vfmadd132ps	%ymm13, %ymm12, %ymm8
+     vbroadcastss	32(%rax), %ymm12
+     vfmadd231ps	%ymm13, %ymm2, %ymm1
+     vfmadd231ps	%ymm14, %ymm2, %ymm0
+     vfmadd231ps	%ymm14, %ymm12, %ymm5
+     vfmadd231ps	%ymm13, %ymm12, %ymm11
+     vbroadcastss	96(%rax), %ymm12
+     vfmadd231ps	%ymm13, %ymm12, %ymm9
+  >> vmovaps	%ymm5, %ymm2
+     vbroadcastss	64(%rax), %ymm5
+     vfmadd231ps	%ymm14, %ymm5, %ymm4
+     vfmadd231ps	%ymm13, %ymm5, %ymm10
+  >> vmovaps	%ymm6, %ymm5
+     vbroadcastss	128(%rax), %ymm6
+     vfmadd231ps	%ymm14, %ymm12, %ymm5
+     vmovaps	-224(%rcx), %ymm12
+     vfmadd231ps	%ymm14, %ymm6, %ymm7
+     vfmadd132ps	%ymm13, %ymm15, %ymm6
+     vbroadcastss	68(%rax), %ymm15
+     vmovaps	(%rbx,%rdx), %ymm13
+     vbroadcastss	-28(%rax), %ymm14
+     vfmadd231ps	%ymm12, %ymm15, %ymm4
+     vfmadd231ps	%ymm12, %ymm14, %ymm0
+     vfmadd132ps	%ymm13, %ymm1, %ymm14
+     vbroadcastss	4(%rax), %ymm1
+     vfmadd231ps	%ymm13, %ymm15, %ymm10
+     vbroadcastss	76(%rax), %ymm15
+     vfmadd231ps	%ymm12, %ymm1, %ymm3
+     vfmadd231ps	%ymm13, %ymm1, %ymm8
+     vbroadcastss	36(%rax), %ymm1
+     vfmadd231ps	%ymm12, %ymm1, %ymm2
+     vfmadd231ps	%ymm13, %ymm1, %ymm11
+  >> vmovaps	%ymm4, %ymm1
+     vbroadcastss	100(%rax), %ymm4
+     vfmadd231ps	%ymm12, %ymm4, %ymm5
+     vfmadd231ps	%ymm13, %ymm4, %ymm9
+     vbroadcastss	132(%rax), %ymm4
+     vfmadd231ps	%ymm12, %ymm4, %ymm7
+     vfmadd132ps	%ymm4, %ymm6, %ymm13
+     vbroadcastss	-24(%rax), %ymm12
+     vmovaps	(%r11,%rdx), %ymm6
+     vmovaps	-192(%rcx), %ymm4
+     vfmadd231ps	%ymm6, %ymm12, %ymm14
+     vfmadd231ps	%ymm4, %ymm12, %ymm0
+     vbroadcastss	8(%rax), %ymm12
+     vfmadd231ps	%ymm4, %ymm12, %ymm3
+     vfmadd231ps	%ymm6, %ymm12, %ymm8
+     vbroadcastss	40(%rax), %ymm12
+     vfmadd231ps	%ymm4, %ymm12, %ymm2
+     vfmadd231ps	%ymm6, %ymm12, %ymm11
+     vbroadcastss	72(%rax), %ymm12
+     vfmadd231ps	%ymm4, %ymm12, %ymm1
+     vfmadd231ps	%ymm6, %ymm12, %ymm10
+     vbroadcastss	104(%rax), %ymm12
+     vfmadd231ps	%ymm4, %ymm12, %ymm5
+     vfmadd231ps	%ymm6, %ymm12, %ymm9
+     vbroadcastss	136(%rax), %ymm12
+     vfmadd231ps	%ymm6, %ymm12, %ymm13
+     vmovaps	-160(%rcx), %ymm6
+     vfmadd132ps	%ymm12, %ymm7, %ymm4
+     vmovaps	(%r10,%rdx), %ymm7
+     vbroadcastss	-20(%rax), %ymm12
+     vfmadd231ps	%ymm6, %ymm15, %ymm1
+     vfmadd231ps	%ymm7, %ymm15, %ymm10
+     vfmadd231ps	%ymm6, %ymm12, %ymm0
+     vfmadd231ps	%ymm7, %ymm12, %ymm14
+     vbroadcastss	12(%rax), %ymm12
+     vfmadd231ps	%ymm6, %ymm12, %ymm3
+     vfmadd231ps	%ymm7, %ymm12, %ymm8
+     vbroadcastss	44(%rax), %ymm12
+     vfmadd231ps	%ymm6, %ymm12, %ymm2
+     vfmadd231ps	%ymm7, %ymm12, %ymm11
+  >> vmovaps	%ymm1, %ymm12
+     vbroadcastss	108(%rax), %ymm1
+     vfmadd231ps	%ymm6, %ymm1, %ymm5
+     vfmadd231ps	%ymm7, %ymm1, %ymm9
+     vbroadcastss	140(%rax), %ymm1
+     vfmadd132ps	%ymm1, %ymm4, %ymm6
+     vfmadd231ps	%ymm7, %ymm1, %ymm13
+     vmovaps	-128(%rcx), %ymm1
+     vbroadcastss	16(%rax), %ymm15
+     vmovaps	(%r9,%rdx), %ymm4
+     vbroadcastss	-16(%rax), %ymm7
+     vfmadd231ps	%ymm1, %ymm15, %ymm3
+     vfmadd231ps	%ymm1, %ymm7, %ymm0
+     vfmadd231ps	%ymm4, %ymm7, %ymm14
+     vfmadd231ps	%ymm4, %ymm15, %ymm8
+  >> vmovaps	%ymm3, %ymm7
+     vbroadcastss	48(%rax), %ymm3
+     vfmadd231ps	%ymm1, %ymm3, %ymm2
+     vfmadd231ps	%ymm4, %ymm3, %ymm11
+     vmovaps	-96(%rcx), %ymm3
+  >> vmovaps	%ymm2, %ymm15
+     vbroadcastss	80(%rax), %ymm2
+     vfmadd231ps	%ymm1, %ymm2, %ymm12
+     vfmadd231ps	%ymm4, %ymm2, %ymm10
+     vbroadcastss	112(%rax), %ymm2
+     vfmadd231ps	%ymm1, %ymm2, %ymm5
+     vfmadd231ps	%ymm4, %ymm2, %ymm9
+     vbroadcastss	144(%rax), %ymm2
+     vfmadd231ps	%ymm1, %ymm2, %ymm6
+     vfmadd231ps	%ymm4, %ymm2, %ymm13
+     vbroadcastss	-12(%rax), %ymm1
+     vmovaps	(%r8,%rdx), %ymm2
+     vfmadd231ps	%ymm3, %ymm1, %ymm0
+     vfmadd231ps	%ymm2, %ymm1, %ymm14
+     vbroadcastss	20(%rax), %ymm1
+     vfmadd231ps	%ymm3, %ymm1, %ymm7
+     vfmadd231ps	%ymm2, %ymm1, %ymm8
+     vbroadcastss	52(%rax), %ymm1
+     vfmadd231ps	%ymm3, %ymm1, %ymm15
+     vfmadd231ps	%ymm2, %ymm1, %ymm11
+     vbroadcastss	84(%rax), %ymm1
+     vfmadd231ps	%ymm3, %ymm1, %ymm12
+     vfmadd231ps	%ymm2, %ymm1, %ymm10
+     vbroadcastss	116(%rax), %ymm1
+     vfmadd231ps	%ymm3, %ymm1, %ymm5
+     vfmadd231ps	%ymm2, %ymm1, %ymm9
+     vbroadcastss	148(%rax), %ymm1
+     vfmadd132ps	%ymm1, %ymm6, %ymm3
+     vfmadd231ps	%ymm2, %ymm1, %ymm13
+     vmovaps	-64(%rcx), %ymm2
+     vmovaps	(%rdi,%rdx), %ymm1
+     vmovaps	%ymm3, 8(%rsp)
+     vbroadcastss	24(%rax), %ymm4
+     vbroadcastss	-8(%rax), %ymm3
+     vbroadcastss	88(%rax), %ymm6
+     vfmadd231ps	%ymm2, %ymm4, %ymm7
+     vfmadd231ps	%ymm2, %ymm3, %ymm0
+     vfmadd231ps	%ymm1, %ymm3, %ymm14
+     vfmadd231ps	%ymm1, %ymm4, %ymm8
+     vbroadcastss	56(%rax), %ymm4
+     vfmadd231ps	%ymm1, %ymm6, %ymm10
+     vfmadd231ps	%ymm2, %ymm4, %ymm15
+     vfmadd231ps	%ymm1, %ymm4, %ymm11
+  >> vmovaps	%ymm12, %ymm4
+     vfmadd231ps	%ymm2, %ymm6, %ymm4
+  >> vmovaps	%ymm7, %ymm3
+     vbroadcastss	120(%rax), %ymm7
+     vfmadd231ps	%ymm2, %ymm7, %ymm5
+     vfmadd231ps	%ymm1, %ymm7, %ymm9
+     vmovaps	-32(%rcx), %ymm7
+  >> vmovaps	%ymm5, %ymm6
+     vbroadcastss	152(%rax), %ymm5
+     vfmadd213ps	8(%rsp), %ymm5, %ymm2
+     vfmadd231ps	%ymm1, %ymm5, %ymm13
+  >> vmovaps	%ymm15, %ymm5
+     vmovaps	%ymm2, 8(%rsp)
+     vmovaps	(%rsi,%rdx), %ymm2
+     vbroadcastss	28(%rax), %ymm12
+     addq	$256, %rdx
+     vbroadcastss	-4(%rax), %ymm1
+     vfmadd231ps	%ymm7, %ymm12, %ymm3
+     vfmadd132ps	%ymm2, %ymm8, %ymm12
+     vbroadcastss	60(%rax), %ymm8
+     vfmadd231ps	%ymm7, %ymm1, %ymm0
+     vfmadd132ps	%ymm2, %ymm14, %ymm1
+     vfmadd231ps	%ymm7, %ymm8, %ymm5
+     vfmadd231ps	%ymm2, %ymm8, %ymm11
+     vbroadcastss	92(%rax), %ymm8
+     vbroadcastss	156(%rax), %ymm15
+     vfmadd231ps	%ymm7, %ymm8, %ymm4
+     vfmadd231ps	%ymm2, %ymm8, %ymm10
+     vbroadcastss	124(%rax), %ymm8
+     vfmadd231ps	%ymm7, %ymm8, %ymm6
+     vfmadd231ps	%ymm2, %ymm8, %ymm9
+     vfmadd213ps	8(%rsp), %ymm15, %ymm7
+     vfmadd132ps	%ymm2, %ymm13, %ymm15
+     cmpq	$768, %rdx
+     jne	.L215
+     addq	$768, %r13
+     addq	-32(%rsp), %r14
+     addq	$768, %r12
+     addq	$768, %rbx
+     addq	$768, %r11
+     addq	$768, %r10
+     addq	$768, %r9
+     addq	$768, %r8
+     addq	$768, %rdi
+     addq	$768, %rsi
+     cmpq	%r13, %r15
+     jne	.L216
+     movq	-48(%rsp), %rsi
+     addq	$2304, %r15
+     addq	%rsi, -24(%rsp)
+     cmpq	%r15, -40(%rsp)
+     jne	.L218
+  >> vmovaps	%ymm3, %ymm8
+     movq	24(%rbp), %r10
+  >> vmovaps	%ymm1, %ymm3
+     vmovaps	%ymm6, 8(%rsp)
+  >> vmovaps	%ymm0, %ymm1
+  >> vmovaps	%ymm3, %ymm0
+
+===== 2x6 inline asm (conv_2x6): 181 instructions =====
+     vmovaps 0(%rdx), %ymm14
+     vmovaps 0(%rdx,%rsi), %ymm15
+     vbroadcastss 0(%rax), %ymm13
+     vfmadd231ps %ymm14, %ymm13, %ymm11
+     vfmadd231ps %ymm15, %ymm13, %ymm0
+     vbroadcastss 32(%rax), %ymm13
+     vfmadd231ps %ymm14, %ymm13, %ymm10
+     vfmadd231ps %ymm15, %ymm13, %ymm9
+     vbroadcastss 64(%rax), %ymm13
+     vfmadd231ps %ymm14, %ymm13, %ymm4
+     vfmadd231ps %ymm15, %ymm13, %ymm8
+     vbroadcastss 96(%rax), %ymm13
+     vfmadd231ps %ymm14, %ymm13, %ymm3
+     vfmadd231ps %ymm15, %ymm13, %ymm7
+     vbroadcastss 128(%rax), %ymm13
+     vfmadd231ps %ymm14, %ymm13, %ymm2
+     vfmadd231ps %ymm15, %ymm13, %ymm6
+     vbroadcastss 160(%rax), %ymm13
+     vfmadd231ps %ymm14, %ymm13, %ymm1
+     vfmadd231ps %ymm15, %ymm13, %ymm5
+     vmovaps 32(%rdx), %ymm14
+     vmovaps 32(%rdx,%rsi), %ymm15
+     vbroadcastss 4(%rax), %ymm13
+     vfmadd231ps %ymm14, %ymm13, %ymm11
+     vfmadd231ps %ymm15, %ymm13, %ymm0
+     vbroadcastss 36(%rax), %ymm13
+     vfmadd231ps %ymm14, %ymm13, %ymm10
+     vfmadd231ps %ymm15, %ymm13, %ymm9
+     vbroadcastss 68(%rax), %ymm13
+     vfmadd231ps %ymm14, %ymm13, %ymm4
+     vfmadd231ps %ymm15, %ymm13, %ymm8
+     vbroadcastss 100(%rax), %ymm13
+     vfmadd231ps %ymm14, %ymm13, %ymm3
+     vfmadd231ps %ymm15, %ymm13, %ymm7
+     vbroadcastss 132(%rax), %ymm13
+     vfmadd231ps %ymm14, %ymm13, %ymm2
+     vfmadd231ps %ymm15, %ymm13, %ymm6
+     vbroadcastss 164(%rax), %ymm13
+     vfmadd231ps %ymm14, %ymm13, %ymm1
+     vfmadd231ps %ymm15, %ymm13, %ymm5
+     vmovaps 64(%rdx), %ymm14
+     vmovaps 64(%rdx,%rsi), %ymm15
+     vbroadcastss 8(%rax), %ymm13
+     vfmadd231ps %ymm14, %ymm13, %ymm11
+     vfmadd231ps %ymm15, %ymm13, %ymm0
+     vbroadcastss 40(%rax), %ymm13
+     vfmadd231ps %ymm14, %ymm13, %ymm10
+     vfmadd231ps %ymm15, %ymm13, %ymm9
+     vbroadcastss 72(%rax), %ymm13
+     vfmadd231ps %ymm14, %ymm13, %ymm4
+     vfmadd231ps %ymm15, %ymm13, %ymm8
+     vbroadcastss 104(%rax), %ymm13
+     vfmadd231ps %ymm14, %ymm13, %ymm3
+     vfmadd231ps %ymm15, %ymm13, %ymm7
+     vbroadcastss 136(%rax), %ymm13
+     vfmadd231ps %ymm14, %ymm13, %ymm2
+     vfmadd231ps %ymm15, %ymm13, %ymm6
+     vbroadcastss 168(%rax), %ymm13
+     vfmadd231ps %ymm14, %ymm13, %ymm1
+     vfmadd231ps %ymm15, %ymm13, %ymm5
+     vmovaps 96(%rdx), %ymm14
+     vmovaps 96(%rdx,%rsi), %ymm15
+     vbroadcastss 12(%rax), %ymm13
+     vfmadd231ps %ymm14, %ymm13, %ymm11
+     vfmadd231ps %ymm15, %ymm13, %ymm0
+     vbroadcastss 44(%rax), %ymm13
+     vfmadd231ps %ymm14, %ymm13, %ymm10
+     vfmadd231ps %ymm15, %ymm13, %ymm9
+     vbroadcastss 76(%rax), %ymm13
+     vfmadd231ps %ymm14, %ymm13, %ymm4
+     vfmadd231ps %ymm15, %ymm13, %ymm8
+     vbroadcastss 108(%rax), %ymm13
+     vfmadd231ps %ymm14, %ymm13, %ymm3
+     vfmadd231ps %ymm15, %ymm13, %ymm7
+     vbroadcastss 140(%rax), %ymm13
+     vfmadd231ps %ymm14, %ymm13, %ymm2
+     vfmadd231ps %ymm15, %ymm13, %ymm6
+     vbroadcastss 172(%rax), %ymm13
+     vfmadd231ps %ymm14, %ymm13, %ymm1
+     vfmadd231ps %ymm15, %ymm13, %ymm5
+     vmovaps 128(%rdx), %ymm14
+     vmovaps 128(%rdx,%rsi), %ymm15
+     vbroadcastss 16(%rax), %ymm13
+     vfmadd231ps %ymm14, %ymm13, %ymm11
+     vfmadd231ps %ymm15, %ymm13, %ymm0
+     vbroadcastss 48(%rax), %ymm13
+     vfmadd231ps %ymm14, %ymm13, %ymm10
+     vfmadd231ps %ymm15, %ymm13, %ymm9
+     vbroadcastss 80(%rax), %ymm13
+     vfmadd231ps %ymm14, %ymm13, %ymm4
+     vfmadd231ps %ymm15, %ymm13, %ymm8
+     vbroadcastss 112(%rax), %ymm13
+     vfmadd231ps %ymm14, %ymm13, %ymm3
+     vfmadd231ps %ymm15, %ymm13, %ymm7
+     vbroadcastss 144(%rax), %ymm13
+     vfmadd231ps %ymm14, %ymm13, %ymm2
+     vfmadd231ps %ymm15, %ymm13, %ymm6
+     vbroadcastss 176(%rax), %ymm13
+     vfmadd231ps %ymm14, %ymm13, %ymm1
+     vfmadd231ps %ymm15, %ymm13, %ymm5
+     vmovaps 160(%rdx), %ymm14
+     vmovaps 160(%rdx,%rsi), %ymm15
+     vbroadcastss 20(%rax), %ymm13
+     vfmadd231ps %ymm14, %ymm13, %ymm11
+     vfmadd231ps %ymm15, %ymm13, %ymm0
+     vbroadcastss 52(%rax), %ymm13
+     vfmadd231ps %ymm14, %ymm13, %ymm10
+     vfmadd231ps %ymm15, %ymm13, %ymm9
+     vbroadcastss 84(%rax), %ymm13
+     vfmadd231ps %ymm14, %ymm13, %ymm4
+     vfmadd231ps %ymm15, %ymm13, %ymm8
+     vbroadcastss 116(%rax), %ymm13
+     vfmadd231ps %ymm14, %ymm13, %ymm3
+     vfmadd231ps %ymm15, %ymm13, %ymm7
+     vbroadcastss 148(%rax), %ymm13
+     vfmadd231ps %ymm14, %ymm13, %ymm2
+     vfmadd231ps %ymm15, %ymm13, %ymm6
+     vbroadcastss 180(%rax), %ymm13
+     vfmadd231ps %ymm14, %ymm13, %ymm1
+     vfmadd231ps %ymm15, %ymm13, %ymm5
+     vmovaps 192(%rdx), %ymm14
+     vmovaps 192(%rdx,%rsi), %ymm15
+     vbroadcastss 24(%rax), %ymm13
+     vfmadd231ps %ymm14, %ymm13, %ymm11
+     vfmadd231ps %ymm15, %ymm13, %ymm0
+     vbroadcastss 56(%rax), %ymm13
+     vfmadd231ps %ymm14, %ymm13, %ymm10
+     vfmadd231ps %ymm15, %ymm13, %ymm9
+     vbroadcastss 88(%rax), %ymm13
+     vfmadd231ps %ymm14, %ymm13, %ymm4
+     vfmadd231ps %ymm15, %ymm13, %ymm8
+     vbroadcastss 120(%rax), %ymm13
+     vfmadd231ps %ymm14, %ymm13, %ymm3
+     vfmadd231ps %ymm15, %ymm13, %ymm7
+     vbroadcastss 152(%rax), %ymm13
+     vfmadd231ps %ymm14, %ymm13, %ymm2
+     vfmadd231ps %ymm15, %ymm13, %ymm6
+     vbroadcastss 184(%rax), %ymm13
+     vfmadd231ps %ymm14, %ymm13, %ymm1
+     vfmadd231ps %ymm15, %ymm13, %ymm5
+     vmovaps 224(%rdx), %ymm14
+     vmovaps 224(%rdx,%rsi), %ymm15
+     vbroadcastss 28(%rax), %ymm13
+     vfmadd231ps %ymm14, %ymm13, %ymm11
+     vfmadd231ps %ymm15, %ymm13, %ymm0
+     vbroadcastss 60(%rax), %ymm13
+     vfmadd231ps %ymm14, %ymm13, %ymm10
+     vfmadd231ps %ymm15, %ymm13, %ymm9
+     vbroadcastss 92(%rax), %ymm13
+     vfmadd231ps %ymm14, %ymm13, %ymm4
+     vfmadd231ps %ymm15, %ymm13, %ymm8
+     vbroadcastss 124(%rax), %ymm13
+     vfmadd231ps %ymm14, %ymm13, %ymm3
+     vfmadd231ps %ymm15, %ymm13, %ymm7
+     vbroadcastss 156(%rax), %ymm13
+     vfmadd231ps %ymm14, %ymm13, %ymm2
+     vfmadd231ps %ymm15, %ymm13, %ymm6
+     vbroadcastss 188(%rax), %ymm13
+     vfmadd231ps %ymm14, %ymm13, %ymm1
+     vfmadd231ps %ymm15, %ymm13, %ymm5
+     
+     addq	$32, %rax
+     addq	$256, %rdx
+     cmpq	%rax, %rcx
+     jne	.L184
+     addq	$768, %rdi
+     addq	%r8, %rcx
+     cmpq	%r10, %rdi
+     jne	.L185
+     addq	$2304, %r10
+     addq	%r13, %r11
+     cmpq	%r12, %r10
+     jne	.L186
+  >> vmovaps	%ymm0, %ymm14
+  >> vmovaps	%ymm11, %ymm0
+  >> vmovaps	%ymm1, %ymm11
+  >> vmovaps	%ymm2, %ymm1
+  >> vmovaps	%ymm3, %ymm2
+  >> vmovaps	%ymm4, %ymm3
+  >> vmovaps	%ymm10, %ymm4
+  >> vmovaps	%ymm14, %ymm10

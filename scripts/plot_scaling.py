@@ -23,18 +23,32 @@ rd = lambda f: list(csv.DictReader(open(D + f)))
 fig, (a, b) = plt.subplots(1, 2, figsize=(15, 5.8))
 
 # strong
-s = sorted(rd("strong.csv"), key=lambda r: int(r["threads"]))
-P = [int(r["threads"]) for r in s]
-ips = [1e3 / float(r["total_ms"]) for r in s]
 o = {int(r["threads"]): 1e3 / float(r["forward_median_ms"]) for r in rd("opencv_strong.csv")}
-a.plot(P, [p * ips[0] for p in P], "-", color=INK, lw=2, label="ideal (P x 1-core rate)")
-a.plot(P, ips, "o-.", color=OURS, lw=2.2, ms=6, label="ours, measured")
-a.plot(sorted(o), [o[p] for p in sorted(o)], "s:", color=OCV, lw=2, ms=5, label="OpenCV DNN, measured")
+if os.path.exists(D + "strong_n10.csv"):  # fixed workload of 10 images
+    s10 = sorted(rd("strong_n10.csv"), key=lambda r: int(r["threads"]))
+    P = [int(r["threads"]) for r in s10]
+    ipi = [int(r["images"]) * 1e3 / float(r["image_parallel_ms"]) for r in s10]
+    ipl = [int(r["images"]) * 1e3 / float(r["layer_parallel_ms"]) for r in s10]
+    base = max(ipi[0], ipl[0])
+    a.plot(P, [p * base for p in P], "-", color=INK, lw=2, label="ideal (P x 1-core rate)")
+    a.plot(P, ipi, "o-.", color=OURS, lw=2.2, ms=6, label="ours, image-parallel")
+    a.plot(P, ipl, "D--", color=OURS2, lw=2, ms=5, label="ours, layer-parallel")
+    ips = ipi if ipi[-1] >= ipl[-1] else ipl
+    title = "Strong scaling: 10 images"
+else:  # 1 image (strong.csv)
+    s = sorted(rd("strong.csv"), key=lambda r: int(r["threads"]))
+    P = [int(r["threads"]) for r in s]
+    ips = [1e3 / float(r["total_ms"]) for r in s]
+    base = ips[0]
+    a.plot(P, [p * base for p in P], "-", color=INK, lw=2, label="ideal (P x 1-core rate)")
+    a.plot(P, ips, "o-.", color=OURS, lw=2.2, ms=6, label="ours, measured")
+    title = "Strong scaling: 1 image, layers split over P cores"
+a.plot(sorted(o), [o[p] for p in sorted(o)], "s:", color=OCV, lw=2, ms=5, label="OpenCV DNN (P threads)")
 pm = P[-1]
-a.annotate("", xy=(pm, ips[-1]), xytext=(pm, pm * ips[0]), arrowprops=dict(arrowstyle="<->", color=INK, lw=1.5))
-a.text(pm - 0.4, (ips[-1] + pm * ips[0]) / 2, f"{ips[-1] / (pm * ips[0]) * 100:.0f}% of ideal\n"
-       f"({ips[-1]:.0f} vs {pm * ips[0]:.0f} img/s)", ha="right", va="center", fontsize=12)
-a.set_title("Strong scaling: 1 image, layers split over P cores", loc="left")
+a.annotate("", xy=(pm, ips[-1]), xytext=(pm, pm * base), arrowprops=dict(arrowstyle="<->", color=INK, lw=1.5))
+a.text(pm - 0.4, (ips[-1] + pm * base) / 2, f"{ips[-1] / (pm * base) * 100:.0f}% of ideal\n"
+       f"({ips[-1]:.0f} vs {pm * base:.0f} img/s)", ha="right", va="center", fontsize=12)
+a.set_title(title, loc="left")
 a.set_xlabel("cores P"); a.set_ylabel("images per second")
 a.set_xlim(0, pm + 1); a.set_ylim(0, None); a.legend(loc="upper left")
 

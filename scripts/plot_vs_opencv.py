@@ -28,17 +28,14 @@ cs = [n * 1e3 / float(ocv[n]["sequential_ms"]) for n in N]
 cb = [n * 1e3 / float(ocv[n]["batched_ms"]) for n in N]
 
 fig, ax = plt.subplots(figsize=(10, 5.6))
-ax.plot(N, us, "o-", color=OURS, lw=3, ms=7, label=f"ours: each image divided over {T} cores")
-ax.plot(N, cs, "s-", color=OCV, lw=3, ms=6, label=f"OpenCV DNN: one image at a time, {T} threads")
-ax.plot(N, cb, "^--", color=OCV, lw=1.6, ms=5, alpha=0.8, label="OpenCV DNN: one batched forward (reference)")
+ax.plot(N, us, "o-", color=OURS, lw=3, ms=7, label="ours")
+ax.plot(N, cs, "s-", color=OCV, lw=3, ms=6, label="OpenCV DNN")
 k = len(N) - 1
-for other, lab in ((cs, "one at a time"), (cb, "batched")):
-    ax.annotate("", xy=(N[k], us[k]), xytext=(N[k], other[k]), arrowprops=dict(arrowstyle="<->", lw=1.3))
-ax.text(N[k] + 0.6, (us[k] + cb[k]) / 2, f"{us[k] / cb[k]:.2f}×", va="center", fontsize=13, fontweight="bold")
-ax.text(N[k] + 0.6, (cb[k] + cs[k]) / 2 - 3, f"{us[k] / cs[k]:.2f}×", va="center", fontsize=13, fontweight="bold")
+ax.annotate("", xy=(N[k], us[k]), xytext=(N[k], cs[k]), arrowprops=dict(arrowstyle="<->", lw=1.4))
+ax.text(N[k] + 0.6, (us[k] + cs[k]) / 2, f"{us[k] / cs[k]:.1f}\u00d7", va="center", fontsize=15, fontweight="bold")
 ax.set_xticks(N); ax.set_xlim(0, N[-1] + 4); ax.set_ylim(0, max(us) * 1.25)
 ax.set_xlabel(f"problem size: images N ({T} cores)"); ax.set_ylabel("images per second")
-ax.set_title(f"Strong-scaling scheme on {T} cores: ours vs OpenCV DNN", loc="left")
+ax.set_title(f"One image at a time on {T} cores", loc="left")
 ax.legend(loc="lower right", fontsize=11)
 fig.tight_layout()
 fig.savefig(D + "fig_vs_opencv.png", dpi=200)

@@ -1,0 +1,332 @@
+\documentclass[aspectratio=169,10pt]{beamer}
+\usetheme[progressbar=frametitle,numbering=fraction,sectionpage=progressbar]{metropolis}
+\usepackage{booktabs,tikz,listings,xcolor}
+\usetikzlibrary{positioning,calc,arrows.meta}
+
+% one palette, same as the report plots
+\definecolor{ours}{HTML}{257DE0}
+\definecolor{ocv}{HTML}{8A8F98}
+\definecolor{acc}{HTML}{257DE0}
+\definecolor{wgt}{HTML}{F47230}
+\definecolor{bc}{HTML}{00B894}
+\definecolor{ink}{HTML}{1F2328}
+\definecolor{soft}{HTML}{EEF1F5}
+\setbeamercolor{alerted text}{fg=wgt}
+\setbeamercolor{frametitle}{bg=ink}
+\newcommand{\bignum}[1]{{\Large\bfseries\color{ours}#1}}
+\newcommand{\who}[1]{\hfill{\small\color{ocv}#1}}
+\lstset{basicstyle=\ttfamily\footnotesize,columns=fullflexible,keepspaces=true,frame=single,framesep=3pt,
+        rulecolor=\color{ocv},backgroundcolor=\color{soft}}
+
+\title{Fast FP32 YOLOv8n on a Broadwell Xeon}
+\subtitle{One register-tiled microkernel for every convolution}
+\author{Om Tank \quad O'Malley Sherlock \quad Bohan (Simon) Yu}
+\institute{18-645 How to Write Fast Code \quad Carnegie Mellon University}
+\date{Fall 2026}
+
+\begin{document}
+\maketitle
+
+%---------------------------------------------------------------- 0:40-1:30 Om
+\begin{frame}{The problem in one minute \who{Om}}
+\small
+\begin{columns}[T]
+\column{0.5\textwidth}
+\textbf{YOLOv8n, one $640\times640$ image}
+\begin{itemize}
+\item 63 convolutions, \textbf{8.74 GFLOP}, all FP32
+\item BatchNorm folded into weights; SiLU after 57 convs
+\end{itemize}
+\medskip
+\textbf{ece028}: 2 $\times$ Xeon E5-2640 v4 (Broadwell)\\
+20 cores, 3.4 GHz, AVX2 + FMA, 16 YMM registers
+\medskip
+
+\textbf{Peak per core}\\
+2 FMA ports $\times$ 8 lanes $\times$ 2 = \bignum{32} FLOPs/cycle\\[2pt]
+FMA latency 5 $\times$ 2 per cycle $\Rightarrow$ \textbf{$\ge$ 10 accumulators}
+\column{0.48\textwidth}
+\footnotesize
+\begin{tabular}{@{}lrrl@{}}\toprule
+Kernel & Layers & FLOPs & Owner\\\midrule
+3$\times$3 conv, stride 1 & 32 & 66\% & Om\\
+3$\times$3 conv, stride 2 & 7 & 15\% & O'Malley\\
+1$\times$1 conv & 24 & 19\% & Simon\\
+SiLU, softmax & & fused & Simon\\
+SPPF max-pool & 1 & $<$1\% & Om\\\bottomrule
+\end{tabular}
+\bigskip
+
+\normalsize
+We integrated the milestone kernels into one \textbf{end-to-end pipeline} that matches OpenCV's output (max rel.\ error $3\times10^{-5}$, same detections).\\[4pt]
+Four highlights follow.
+\end{columns}
+\end{frame}
+
+%---------------------------------------------------------------- 1:30-4:00 Om
+\section{Highlight 1: the microkernel \\ {\normalsize Om}}
+
+\begin{frame}{The 2$\times$6 tile, register by register \who{Om}}
+\begin{columns}[c]
+\column{0.52\textwidth}
+\centering
+\begin{tikzpicture}[r/.style={draw=white,line width=1pt,minimum width=11mm,minimum height=9mm,font=\scriptsize\ttfamily}]
+\foreach \i in {0,...,15} {
+  \pgfmathtruncatemacro{\x}{mod(\i,4)}\pgfmathtruncatemacro{\y}{\i/4}
+  \node[r,fill=soft,text=ocv] at (\x*1.15,-\y*1.0) {ymm\i};
+}
+\only<2->{\foreach \i in {0,...,11} {
+  \pgfmathtruncatemacro{\x}{mod(\i,4)}\pgfmathtruncatemacro{\y}{\i/4}
+  \pgfmathtruncatemacro{\b}{\i/6}\pgfmathtruncatemacro{\j}{mod(\i,6)}
+  \node[r,fill=acc,text=white] at (\x*1.15,-\y*1.0) {c\b,\j};}}
+\only<3->{\node[r,fill=wgt,text=white] at (2*1.15,-3) {w0}; \node[r,fill=wgt,text=white] at (3*1.15,-3) {w1};}
+\only<4->{\node[r,fill=bc,text=white] at (1*1.15,-3) {x};}
+\end{tikzpicture}
+\column{0.46\textwidth}
+\begin{itemize}
+\item<1-> Output: \textbf{2 blocks of 8 channels $\times$ 6 pixels} = 96 outputs per call
+\item<2-> \textcolor{acc}{\textbf{12 accumulators}}: 2 more than the 10 FMA latency needs; start at the bias
+\item<3-> \textcolor{wgt}{\textbf{2 weight vectors}}: 8 output channels each, one aligned load
+\item<4-> \textcolor{bc}{\textbf{1 broadcast}}: one input value to all 8 lanes
+\item<5-> Per step: 2 loads + 6 broadcasts $\to$ \textbf{12 FMAs}\\
+each weight used 6$\times$, each input 2$\times$\\
+\textbf{15 of 16 registers}, FMA ports are the bottleneck
+\end{itemize}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Plot twist: 2$\times$6 should win, but it lost \who{Om}}
+\begin{columns}[T]
+\column{0.47\textwidth}
+More independent chains (12 vs 10) should mean higher throughput. With intrinsics it did not:
+\medskip
+
+\footnotesize
+\begin{tabular}{@{}lcc@{}}\toprule
+\% of peak & 2$\times$5 intr. & 2$\times$6 intr.\\\midrule
+microkernel alone & \textbf{85.3} & 81.2\\
+all 32 real layers & \textbf{77.2} & 75.3\\\bottomrule
+\end{tabular}
+\normalsize
+\bigskip
+
+\textbf{Why}: with intrinsics the compiler picks the registers. At 15 live registers GCC adds \alert{register-to-register copies} to the hot loop. They do no work but take issue slots.
+\column{0.5\textwidth}
+\small 2$\times$6 intrinsics, hot loop (GCC output):
+\IfFileExists{figs/disasm_2x6.tex}{\input{figs/disasm_2x6.tex}}{\fbox{run scripts/asm\_evidence.py}}
+\end{columns}
+\end{frame}
+
+\begin{frame}{The fix: write the inner loop in inline assembly \who{Om}}
+\begin{columns}[c]
+\column{0.58\textwidth}
+\includegraphics[width=\linewidth]{figs/ukr_sweep_asm.png}
+\column{0.4\textwidth}
+We fix the registers ourselves:\\
+\textbf{0 copies, 0 spills}, 96 FMAs per tap
+\bigskip
+
+\begin{tabular}{@{}lr@{}}
+microkernel alone & \bignum{95\%}\\[3pt]
+all 32 stride-1 layers & 77\% $\to$ \bignum{85\%}\\
+\end{tabular}
+\bigskip
+
+Same kernel runs \textbf{all 63 convs}: stride 2 only changes the pixel stride (8 $\to$ 16 floats), 1$\times$1 uses 1 tap instead of 9.
+\end{columns}
+\end{frame}
+
+%---------------------------------------------------------------- 4:00-5:45 O'Malley
+\section{Highlight 2: data layout \\ {\normalsize O'Malley}}
+
+\begin{frame}{NCHW8c with a zero halo \who{O'Malley}}
+\begin{columns}[c]
+\column{0.5\textwidth}
+\centering
+\begin{tikzpicture}[x=5.5mm,y=5.5mm]
+% one 8-channel plane with halo
+\foreach \i in {0,...,7} \foreach \j in {0,...,5} {
+  \pgfmathsetmacro{\h}{(\i==0 || \i==7 || \j==0 || \j==5) ? 1 : 0}
+  \ifdim\h pt>0pt \fill[soft] (\i,\j) rectangle ++(1,1); \else \fill[acc!25] (\i,\j) rectangle ++(1,1); \fi
+  \draw[white,line width=0.6pt] (\i,\j) rectangle ++(1,1);}
+\node[font=\scriptsize,ocv] at (4,6.5) {halo = 0 (the conv padding)};
+% zoom one pixel
+\draw[acc,thick] (3,3) rectangle ++(1,1);
+\draw[acc,-{Stealth}] (3.5,3) -- (3.5,-1.2);
+\foreach \k in {0,...,7} {\fill[acc] (-0.5+\k*1.1,-2.4) rectangle ++(1,1); \node[white,font=\tiny] at (0+\k*1.1,-1.9) {c\k};}
+\node[font=\scriptsize] at (4,-3.1) {one pixel = 8 channels = 32 B = \textbf{one YMM}};
+\end{tikzpicture}
+\column{0.48\textwidth}
+\textbf{Activations} \texttt{[N][C/8][H+2][W+2][8]}
+\begin{itemize}
+\item 8 consecutive channels of a pixel are contiguous: one aligned load or store
+\item A row of 6 pixels is 192 B in a row: the 2$\times$6 tile streams it
+\item Stored zero border \textbf{is} the padding: no edge branches, kernels write only the interior
+\end{itemize}
+\textbf{Weights} \texttt{[K/8][C/8][R][S][8\,in][8\,out]}, packed once
+\begin{itemize}
+\item 8 output-channel weights of one (input channel, tap) = one aligned load, read front to back
+\end{itemize}
+\end{columns}
+\end{frame}
+
+\begin{frame}{What the layout buys in YOLOv8n \who{O'Malley}}
+\small
+\begin{columns}[T]
+\column{0.5\textwidth}
+\textbf{Locality}: every load in the hot loop is a full 32 B vector, sequential within a row; weights are read in exactly the order the microkernel uses them.
+\medskip
+\textbf{Data movement removed}
+\begin{itemize}
+\item \textbf{one layout for every kernel}: no conversion between layers, only the input (NCHW $\to$ NCHW8c, 1.8 ms)
+\item C2f \textbf{Split} = a pointer offset (each 8-channel block is its own plane)
+\item C2f and SPPF \textbf{Concat} = free: each producer writes its slice of the output buffer
+\item mid-project 1$\times$1 packing per tile and output scatter: gone
+\end{itemize}
+\column{0.46\textwidth}
+\textbf{What it costs}
+\begin{itemize}
+\item halo memory: +2.5\% at $160^2$, +21\% at $20^2$
+\item stem has 3 channels, padded to 8: 5 of 8 FMAs wasted in model.0 (3\% of time)
+\item the 4 neck Concats are still copies
+\end{itemize}
+\end{columns}
+\end{frame}
+
+%---------------------------------------------------------------- 5:45-7:30 Simon
+\section{Highlight 3: fused SiLU and softmax \\ {\normalsize Simon}}
+
+\begin{frame}{1$\times$1 and SiLU: no extra passes \who{Simon}}
+\begin{columns}[T]
+\column{0.5\textwidth}
+\textbf{1$\times$1 = the same microkernel, 1 tap instead of 9}
+\begin{itemize}
+\item no packing, no scatter, same layout
+\end{itemize}
+\medskip
+\textbf{SiLU fused into the epilogue}
+\begin{itemize}
+\item accumulators start at the bias, $x\,\sigma(x)$ applied in registers before the single store
+\item removes a full read + write of every output (stride 2 at mid-project: 2.2 ms of bias/SiLU passes)
+\end{itemize}
+\column{0.46\textwidth}
+\textbf{SiLU bound}: one \texttt{vdivps} per 8 elements, 0.8 elements/cycle $\times$ 15 FLOPs = \textbf{12 FLOPs/cycle}
+\medskip
+
+Standalone: 5 interleaved chains $\times$ 3 registers + 1 constant = 16 of 16, no spills
+\medskip
+
+\centering
+\bignum{9.8 FLOPs/cycle} = 82\% of the divide bound
+\end{columns}
+\end{frame}
+
+\begin{frame}{Softmax in the box decoder \who{Simon}}
+\textbf{DFL decoder}: $4 \times 16$ bins $\times$ 8400 anchors
+\begin{itemize}
+\item one YMM = one bin of \textbf{8 anchors}: 8 independent softmaxes per instruction
+\item three passes over a $16\times48$ unit kept in L1
+  \begin{enumerate}
+  \item max: 6 independent \texttt{vmaxps} chains
+  \item exp: 6 interleaved chains
+  \item sum, one divide per group, scale
+  \end{enumerate}
+\item bound: 13 port-0/1 $\mu$ops per 8 elements $\Rightarrow$ 19.7 FLOPs/cycle
+\end{itemize}
+\end{frame}
+
+%---------------------------------------------------------------- 7:30-9:00
+\section{20 cores}
+
+\begin{frame}{Dividing one image over 20 cores}
+\begin{columns}[c]
+\column{0.5\textwidth}
+\centering
+\begin{tikzpicture}[x=9mm,y=7mm]
+\foreach \p in {0,...,3} \foreach \r in {0,...,4} {
+  \pgfmathtruncatemacro{\c}{\p*5+\r}
+  \pgfmathsetmacro{\shade}{15+\c*4}
+  \fill[ours!\shade] (\r,-\p) rectangle ++(1,-1);
+  \draw[white,thick] (\r,-\p) rectangle ++(1,-1);
+  \node[font=\scriptsize] at (\r+0.5,-\p-0.5) {core \c};}
+\foreach \p/\l in {0/0--15,1/16--31,2/32--47,3/48--63} \node[left,font=\scriptsize] at (0,-\p-0.5) {ch \l};
+\foreach \r/\l in {0/0,1/16,2/32,3/48,4/64} \node[font=\scriptsize] at (\r+0.5,0.35) {rows \l+};
+\end{tikzpicture}\\[4pt]
+\scriptsize one $80\times80$ layer, $K=64$: 320 items of (16 channels $\times$ 1 full row), 16 per core
+\column{0.48\textwidth}
+\texttt{omp parallel for collapse(3)}\\ over (image, channel pair, row)
+\begin{itemize}
+\item every core computes \textbf{complete outputs}
+\item \textbf{no partial sums, no reduction}: a bucket reduce of 4 MB would cost 1.7 ms, more than a whole layer
+\item one barrier per layer, 3.5 $\mu$s at 20 cores
+\item output bit-identical for any core count
+\end{itemize}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Strong and weak scaling}
+\centering
+\includegraphics[width=0.93\textwidth]{figs/fig_scaling_imgs.png}\\
+\small Strong (10 images, each divided): \textbf{61 img/s, 37\% of ideal}; setup excluded, it does not amortize further.\quad
+Weak (10 images per core): \textbf{118 img/s, 73\% of ideal}: shared L3 and memory bandwidth.
+\end{frame}
+
+\begin{frame}{Strips or a 2D grid of cores?}
+\centering
+\includegraphics[width=\textwidth]{figs/fig_grid.png}\\
+\small $4\times5$ grid: \textbf{22.8 ms} vs strips \textbf{14.7 ms}. Narrow blocks break the 6-pixel tile and reuse weights less.\\
+Every column split hurts; full-width row bands (20$\times$1) win on 1$\times$1 layers.
+\end{frame}
+
+%---------------------------------------------------------------- 9:00-9:30
+\section{Versus OpenCV DNN}
+
+\begin{frame}{Versus OpenCV DNN, images per second}
+\begin{columns}[c]
+\column{0.36\textwidth}
+\centering
+\textbf{1 core, whole network}\\[6pt]
+\begin{tikzpicture}[x=9mm,y=4mm]
+\fill[ocv] (0,0) rectangle (1,6.6); \fill[ours] (1.5,0) rectangle (2.5,8.13);
+\node[above,font=\small] at (0.5,6.6) {6.6}; \node[above,font=\small\bfseries] at (2,8.13) {8.1};
+\node[below,font=\small] at (0.5,0) {OpenCV}; \node[below,font=\small] at (2,0) {ours};
+\draw (-0.3,0) -- (2.8,0);
+\end{tikzpicture}\\[2pt]
+\small 151.5 vs 123.0 ms, \textbf{1.23$\times$}\\
+3$\times$3 layers: 85\% vs 62\% of peak
+\column{0.62\textwidth}
+\centering
+\textbf{20 cores, each image divided over all cores}\\[2pt]
+\includegraphics[width=0.92\linewidth]{figs/fig_vs_opencv.png}\\
+\small 63--70 vs 35--42 img/s at every problem size: \textbf{1.6--1.8$\times$}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Takeaways}
+\begin{columns}[T]
+\column{0.5\textwidth}
+\begin{itemize}
+\item \textbf{One 2$\times$6 asm microkernel} for all 63 convs, bias and SiLU fused: 85\% of peak on stride 1
+\item \textbf{One layout} for every kernel: no conversions, free split and concat
+\item \textbf{No reductions} in the parallel scheme: one barrier per layer
+\item Faster than OpenCV on 1 core (1.23$\times$) and on 20 (1.6--1.8$\times$)
+\end{itemize}
+\column{0.46\textwidth}
+\textbf{Next}
+\begin{itemize}
+\item per-layer split: row bands for 1$\times$1, strips for 3$\times$3
+\item dedicated stem kernel (no 3 $\to$ 8 padding)
+\item NUMA-aware buffers, one parallel region per image
+\end{itemize}
+\end{columns}
+\vfill
+\centering\Large Thank you
+\end{frame}
+
+%---------------------------------------------------------------- backup
+\appendix
+\begin{frame}{Backup: every conv layer vs OpenCV, one core}
+\centering
+\includegraphics[width=\textwidth]{figs/fig_layers_vs_opencv.png}
+\end{frame}
+\end{document}

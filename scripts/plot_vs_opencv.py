@@ -35,10 +35,14 @@ ax.plot(N, ob, "o:", color=OCV, lw=1.3, ms=4, alpha=0.7, label="OpenCV: one batc
 ax.plot(N, os_, "s:", color=OCV, lw=1.3, ms=4, alpha=0.7, label="OpenCV: one image at a time")
 ax.plot(N, best_o, "-", color=OURS, lw=3, label="ours, best")
 ax.plot(N, best_c, "-", color=OCV, lw=3, label="OpenCV DNN, best")
-k = len(N) - 1
-ax.annotate(f"{best_o[k] / best_c[k]:.1f}×", xy=(N[k], (best_o[k] + best_c[k]) / 2), xytext=(8, 0),
-            textcoords="offset points", va="center", fontsize=14, fontweight="bold")
-ax.annotate("", xy=(N[k], best_o[k]), xytext=(N[k], best_c[k]), arrowprops=dict(arrowstyle="<->", lw=1.4))
+for k in sorted({len(N) - 1, max(range(len(N)), key=lambda i: best_o[i] / best_c[i])}):
+    ax.annotate("", xy=(N[k], best_o[k]), xytext=(N[k], best_c[k]), arrowprops=dict(arrowstyle="<->", lw=1.4))
+    ax.annotate(f"{best_o[k] / best_c[k]:.1f}\u00d7", xy=(N[k], (best_o[k] + best_c[k]) / 2), xytext=(8, 0),
+                textcoords="offset points", va="center", fontsize=14, fontweight="bold")
+dips = [i for i in range(1, len(N) - 1) if N[i] % T and N[i] > T and best_o[i] < best_o[i - 1]]
+for i in dips[:1]:
+    ax.annotate(f"N = {N[i]}: {N[i] % T} images\nleft for a 2nd round", xy=(N[i], best_o[i]), xytext=(N[i] + 0.8, best_o[i] + 22),
+                fontsize=11, arrowprops=dict(arrowstyle="->", lw=1))
 ax.set_xticks(N); ax.set_xlim(0, N[-1] + 3); ax.set_ylim(0, None)
 ax.set_xlabel(f"problem size: images N ({T} cores)"); ax.set_ylabel("images per second")
 ax.set_title(f"YOLOv8n on {T} cores: ours vs OpenCV DNN", loc="left")

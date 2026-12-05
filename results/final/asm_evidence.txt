@@ -1,0 +1,5 @@
+compiler: g++ (GCC) 8.5.0 20210514 (Red Hat 8.5.0-28)
+kernel                       instr  FMA bcast copies spills
+2x5 intrinsics                 160   80    40      1      0
+2x6 intrinsics                 200   96    48     14      3
+2x6 inline asm (conv_2x6)      181   96    48      8      0

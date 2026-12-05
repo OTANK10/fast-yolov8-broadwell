@@ -34,6 +34,10 @@ if os.path.exists(D + "strong_n10.csv"):  # fixed workload of 10 images
     a.plot(P, ipi, "o-.", color=OURS, lw=2.2, ms=6, label="ours, image-parallel")
     a.plot(P, ipl, "D--", color=OURS2, lw=2, ms=5, label="ours, layer-parallel")
     ips = ipi if ipi[-1] >= ipl[-1] else ipl
+    if int(s10[0]["images"]) in P:  # one image per core: a single round
+        k = P.index(int(s10[0]["images"]))
+        a.annotate(f"{P[k]} cores: 1 round\n({ipi[k] / (P[k] * base) * 100:.0f}% of ideal)", xy=(P[k], ipi[k]),
+                   xytext=(P[k] + 0.6, ipi[k] + 14), fontsize=12, arrowprops=dict(arrowstyle="->", color=INK, lw=1))
     title = "Strong scaling: 10 images"
 else:  # 1 image (strong.csv)
     s = sorted(rd("strong.csv"), key=lambda r: int(r["threads"]))

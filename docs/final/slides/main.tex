@@ -223,7 +223,8 @@ Standalone: 5 interleaved chains $\times$ 3 registers + 1 constant = 16 of 16, n
   \draw[white,thick] (\r,-\p) rectangle ++(1,-1);
   \node[font=\scriptsize] at (\r+0.5,-\p-0.5) {core \c};}
 \foreach \p/\l in {0/0--15,1/16--31,2/32--47,3/48--63} \node[left,font=\scriptsize] at (0,-\p-0.5) {ch \l};
-\foreach \r/\l in {0/0,1/16,2/32,3/48,4/64} \node[font=\scriptsize] at (\r+0.5,0.35) {rows \l+};
+\foreach \r/\l in {0/0--15,1/16--31,2/32--47,3/48--63,4/64--79} \node[font=\scriptsize] at (\r+0.5,0.35) {\l};
+\node[font=\scriptsize\bfseries] at (2.5,0.95) {output rows};
 \end{tikzpicture}\\[4pt]
 \scriptsize one $80\times80$ layer, $K=64$: 320 items of (16 channels $\times$ 1 full row), 16 per core
 \column{0.48\textwidth}

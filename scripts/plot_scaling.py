@@ -8,7 +8,7 @@ Strong: one image, every layer split over P cores (strong.csv; OpenCV: opencv_st
 Weak:   K images per core (weak_k10.csv from scripts/weak_sweep.sh), image-parallel, so the work grows
         with P. ideal = P x the 1-core rate on K images. 1 image per core (weak.csv) is shown too.
 """
-import csv, os
+import csv, os  # STRONG10=1 python ... draws the fixed 10-image strong run instead of 1 image
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
@@ -24,7 +24,7 @@ fig, (a, b) = plt.subplots(1, 2, figsize=(15, 5.8))
 
 # strong
 o = {int(r["threads"]): 1e3 / float(r["forward_median_ms"]) for r in rd("opencv_strong.csv")}
-if os.path.exists(D + "strong_n10.csv"):  # fixed workload of 10 images
+if os.environ.get("STRONG10") and os.path.exists(D + "strong_n10.csv"):  # fixed 10-image workload (opt-in)
     s10 = sorted(rd("strong_n10.csv"), key=lambda r: int(r["threads"]))
     P = [int(r["threads"]) for r in s10]
     ipi = [int(r["images"]) * 1e3 / float(r["image_parallel_ms"]) for r in s10]
@@ -45,8 +45,8 @@ else:  # 1 image (strong.csv)
     ips = [1e3 / float(r["total_ms"]) for r in s]
     base = ips[0]
     a.plot(P, [p * base for p in P], "-", color=INK, lw=2, label="ideal (P x 1-core rate)")
-    a.plot(P, ips, "o-.", color=OURS, lw=2.2, ms=6, label="ours, measured")
-    title = "Strong scaling: 1 image, layers split over P cores"
+    a.plot(P, ips, "o-.", color=OURS, lw=2.2, ms=6, label="ours: image split into row bands x channel groups")
+    title = "Strong scaling: 1 image divided over P cores"
 a.plot(sorted(o), [o[p] for p in sorted(o)], "s:", color=OCV, lw=2, ms=5, label="OpenCV DNN (P threads)")
 pm = P[-1]
 a.annotate("", xy=(pm, ips[-1]), xytext=(pm, pm * base), arrowprops=dict(arrowstyle="<->", color=INK, lw=1.5))
@@ -62,14 +62,11 @@ if os.path.exists(D + "weak_k10.csv"):
     Pw = [int(r["threads"]) for r in w]
     ipw = [int(r["images"]) * 1e3 / float(r["image_parallel_ms"]) for r in w]
     b.plot(Pw, [p * ipw[0] for p in Pw], "-", color=INK, lw=2, label="ideal (P x 1-core rate)")
-    b.plot(Pw, ipw, "o-.", color=OURS, lw=2.2, ms=6, label="ours, 10 images per core")
+    b.plot(Pw, ipw, "o-.", color=OURS, lw=2.2, ms=6, label="ours: whole images, 1 per core at a time")
     b.annotate("", xy=(Pw[-1], ipw[-1]), xytext=(Pw[-1], Pw[-1] * ipw[0]),
                arrowprops=dict(arrowstyle="<->", color=INK, lw=1.5))
     b.text(Pw[-1], 45, f"{ipw[-1] / (Pw[-1] * ipw[0]) * 100:.0f}% of ideal\n"
            f"({ipw[-1]:.0f} vs {Pw[-1] * ipw[0]:.0f} img/s at {Pw[-1]} cores)", ha="right", va="center", fontsize=12)
-w1 = sorted(rd("weak.csv"), key=lambda r: int(r["images"]))
-b.plot([int(r["images"]) for r in w1], [int(r["images"]) * 1e3 / float(r["round_ms"]) for r in w1], "^:",
-       color=OURS2, lw=2, ms=6, label="ours, 1 image per core")
 b.set_title("Weak scaling: 10 images per core", loc="left")
 b.set_xlabel("cores P (work = 10 x P images)"); b.set_ylabel("images per second")
 b.set_xlim(0, 21); b.set_ylim(0, None); b.legend(loc="upper left")

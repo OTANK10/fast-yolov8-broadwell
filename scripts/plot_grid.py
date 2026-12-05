@@ -29,7 +29,15 @@ base = ser["2x6"][0][1]
 a.plot(P, [p * base for p in P], "-", color=INK, lw=2, label="ideal")
 a.plot(P, [v for _, v in ser["2x6"]], "o-.", color=STRIP, lw=2.2, ms=6, label="strips (16 channels x full rows)")
 a.plot([p for p, _ in ser["grid"]], [v for _, v in ser["grid"]], "s--", color=GRID, lw=2.2, ms=6,
-       label="2D grid of cores (20: 4x5)")
+       label="2D grid of cores (most square shape)")
+import math
+def shape(T):
+    r = int(math.sqrt(T))
+    while T % r: r -= 1
+    return f"{r}\u00d7{T // r}"
+for p, v in ser["grid"]:
+    if p > 1:
+        a.annotate(shape(p), (p, v), textcoords="offset points", xytext=(0, -16), ha="center", fontsize=10, color=GRID)
 if os.path.exists(D + "opencv_strong.csv"):
     o = sorted((int(r["threads"]), 1e3 / float(r["forward_median_ms"])) for r in rd("opencv_strong.csv"))
     a.plot([p for p, _ in o], [v for _, v in o], ":", color=OCV, lw=2, label="OpenCV DNN")
